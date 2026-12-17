@@ -1,0 +1,96 @@
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button,
+input {
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+
+.error {
+  color: #c00;
+}
+
+.countdown {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.choices button {
+  text-align: left;
+  padding: 1rem;
+}
+
+.selected {
+  outline: 3px solid #06c;
+}
+
+.correct {
+  background: #cfc;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.current {
+  font-weight: bold;
+}
+
+.danger {
+  margin-top: 2rem;
+  color: #c00;
+}
+
+/* Front screen: large type for a projector. */
+.screen {
+  max-width: none;
+  font-size: 2rem;
+}
+
+.screen header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.screen .url {
+  font-size: 3rem;
+  font-weight: bold;
+}
+
+.screen .choices li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border: 1px solid #ccc;
+}
+
+.screen .bar {
+  width: 40%;
+  text-align: right;
+  background: linear-gradient(to left, #9cf calc(var(--ratio) * 100%), transparent 0);
+}
+
+.screen table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.screen td,
+.screen th {
+  padding: 0.25rem 1rem;
+  border-bottom: 1px solid #ccc;
+}

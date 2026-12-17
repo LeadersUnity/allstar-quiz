@@ -1,0 +1,14 @@
+[
+  {
+    "text": "Perl の作者は？",
+    "choices": ["Larry Wall", "Guido van Rossum", "Yukihiro Matsumoto", "Rasmus Lerdorf"],
+    "answer": 0,
+    "timeLimitSec": 20
+  },
+  {
+    "text": "Perl 5 でスカラー変数に付ける記号は？",
+    "choices": ["@", "%", "$", "&"],
+    "answer": 2,
+    "timeLimitSec": 15
+  }
+]

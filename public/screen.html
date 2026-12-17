@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>クイズ スクリーン</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="screen">
+    <header>
+      <span id="progress-label"></span>
+      <span id="counts"></span>
+      <span id="countdown" class="countdown"></span>
+    </header>
+    <main>
+      <section id="lobby" hidden>
+        <h1>参加はこちら</h1>
+        <p id="join-url" class="url"></p>
+      </section>
+      <h1 id="question"></h1>
+      <ol id="choices" class="choices"></ol>
+      <table id="ranking" hidden>
+        <thead>
+          <tr><th>順位</th><th>名前</th><th>得点</th><th>正解の合計時間</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+    <script type="module">
+      import { $, connect, h, label, startCountdown } from "/common.js";
+
+      let state = null;
+
+      function renderCounts(players, answered) {
+        $("counts").textContent =
+          state.phase === "lobby" ? `参加者 ${players}人` : `回答 ${answered} / ${players}人`;
+      }
+
+      function render() {
+        $("progress-label").textContent = state.index >= 0 ? `第${state.index + 1}問 / 全${state.total}問` : "";
+        renderCounts(state.players, state.answered);
+        startCountdown($("countdown"), state);
+
+        $("lobby").hidden = state.phase !== "lobby";
+        $("join-url").textContent = `${location.origin}/`;
+
+        const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
+        $("question").textContent = q?.text ?? "";
+        const max = Math.max(1, ...(state.tally ?? []));
+        $("choices").replaceChildren(
+          ...(q?.choices ?? []).map((text, i) => {
+            const count = state.tally?.[i];
+            return h(
+              "li",
+              { className: i === state.answer ? "correct" : "" },
+              h("span", { textContent: `${label(i)}. ${text}` }),
+              count === undefined
+                ? null
+                : h("span", { className: "bar", style: `--ratio: ${count / max}`, textContent: `${count}人` }),
+            );
+          }),
+        );
+
+        $("ranking").hidden = state.phase !== "ranking";
+        $("ranking").tBodies[0].replaceChildren(
+          ...(state.ranking ?? []).map((r) =>
+            h(
+              "tr",
+              {},
+              h("td", { textContent: `${r.rank}位` }),
+              h("td", { textContent: r.name }),
+              h("td", { textContent: `${r.score}点` }),
+              h("td", { textContent: `${(r.timeMs / 1000).toFixed(2)}秒` }),
+            ),
+          ),
+        );
+      }
+
+      connect("/api/events", {
+        state: (s) => {
+          state = s;
+          render();
+        },
+        progress: (p) => state && renderCounts(p.players, p.answered),
+      });
+    </script>
+  </body>
+</html>

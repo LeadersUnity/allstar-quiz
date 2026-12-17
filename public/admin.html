@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>クイズ 司会</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <form id="login" hidden>
+      <h1>司会ログイン</h1>
+      <input name="token" type="password" required placeholder="ADMIN_TOKEN" />
+      <button>ログイン</button>
+      <p id="login-error" class="error"></p>
+    </form>
+    <main id="console" hidden>
+      <p id="status" class="status"></p>
+      <p id="counts"></p>
+      <p id="countdown" class="countdown"></p>
+      <div class="actions">
+        <button data-action="next">次の問題を出題</button>
+        <button data-action="close">締め切る</button>
+        <button data-action="reveal">正解発表</button>
+        <button data-action="ranking">ランキング表示</button>
+      </div>
+      <p id="error" class="error"></p>
+      <h2>問題一覧</h2>
+      <ol id="questions"></ol>
+      <button data-action="reset" class="danger">リセット（参加者と回答をすべて消去）</button>
+    </main>
+    <script type="module">
+      import { $, connect, h, label, phaseLabels, post, startCountdown } from "/common.js";
+
+      const KEY = "quiz-admin-token";
+      let token = localStorage.getItem(KEY);
+      let questions = [];
+      let state = null;
+
+      const enabled = {
+        next: () => state.phase !== "open" && state.index + 1 < state.total,
+        close: () => state.phase === "open",
+        reveal: () => state.phase === "closed",
+        ranking: () => state.phase !== "open",
+        reset: () => true,
+      };
+
+      function renderCounts(players, answered) {
+        $("counts").textContent = `参加者 ${players}人 / 回答 ${answered}人`;
+      }
+
+      function render() {
+        const progress = state.index >= 0 ? `第${state.index + 1}問 / ` : "";
+        $("status").textContent = `${phaseLabels[state.phase]}（${progress}全${state.total}問）`;
+        renderCounts(state.players, state.answered);
+        startCountdown($("countdown"), state);
+        for (const b of document.querySelectorAll("[data-action]")) b.disabled = !enabled[b.dataset.action]();
+        $("questions").replaceChildren(
+          ...questions.map((q, i) =>
+            h("li", { className: i === state.index ? "current" : "" }, `${q.text}（正解: ${label(q.answer)}. ${q.choices[q.answer]}）`),
+          ),
+        );
+      }
+
+      async function start() {
+        const res = await fetch("/api/admin/questions", { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) {
+          localStorage.removeItem(KEY);
+          $("login").hidden = false;
+          $("login-error").textContent = "トークンが違います";
+          return;
+        }
+        localStorage.setItem(KEY, token);
+        questions = await res.json();
+        $("login").hidden = true;
+        $("console").hidden = false;
+        connect("/api/events", {
+          state: (s) => {
+            state = s;
+            render();
+          },
+          progress: (p) => renderCounts(p.players, p.answered),
+        });
+      }
+
+      for (const b of document.querySelectorAll("[data-action]")) {
+        b.onclick = async () => {
+          const action = b.dataset.action;
+          if (action === "reset" && !confirm("参加者と回答をすべて消去します。よろしいですか？")) return;
+          $("error").textContent = "";
+          try {
+            await post(`/api/admin/${action}`, {}, { Authorization: `Bearer ${token}` });
+          } catch (e) {
+            $("error").textContent = e.message;
+          }
+        };
+      }
+
+      $("login").onsubmit = (e) => {
+        e.preventDefault();
+        token = e.target.elements.token.value;
+        start();
+      };
+
+      token ? start() : ($("login").hidden = false);
+    </script>
+  </body>
+</html>
