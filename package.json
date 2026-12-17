@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node src/main.ts",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc",
     "loadtest": "node scripts/loadtest.ts"
   },

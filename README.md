@@ -71,20 +71,45 @@ ADMIN_TOKEN=... BASE_URL=http://localhost:3000 PLAYERS=300 npm run loadtest
 
 状態をメモリに持つため、**タスク（インスタンス）は必ず 1 つ**にする。100〜1,000 人規模なら 1 プロセスで足りる。
 
-おすすめ構成：**ECS on Fargate（0.25 vCPU / 0.5 GB で十分）+ ALB + ACM 証明書**
+[infra/](infra) の AWS CDK（TypeScript）で次の構成を作る。
 
-- サービスの希望タスク数は 1。デプロイ時に新旧 2 タスクが並ばないよう、最小ヘルス率 0% / 最大率 100% にする。
-- ALB のヘルスチェックは `GET /healthz`。アイドルタイムアウトは既定の 60 秒のままでよい（SSE は 15 秒ごとにハートビートを送り、Node の keep-alive は 65 秒）。
-- タスクが置き換わってもスコアを残すなら `/app/data` に EFS をマウントする。マウントしなければ置き換え時に参加者と得点が消える。
-- `ADMIN_TOKEN` は Secrets Manager か SSM パラメータストアから渡す。
-- `questions.json` はイメージに含めるので、イメージはプライベートな ECR に置く。
+- ECS on Fargate（ARM64、0.25 vCPU / 0.5 GB）のタスク 1 つと ALB。デプロイ時に新旧 2 タスクが並ばないよう、最小ヘルス率 0% / 最大率 100%。
+- VPC はパブリックサブネットだけで、NAT ゲートウェイは作らない。タスクには ALB からしか届かない。
+- `/app/data` に EFS をマウントし、タスクが置き換わってもスコアを残す。
+- `ADMIN_TOKEN` は Secrets Manager で自動生成する。
+- コンテナイメージは `cdk deploy` のときにビルドして ECR に置く（`questions.json` を含むので公開しない）。
+- ドメインを渡すと ACM 証明書と Route 53 のレコードを作り、HTTPS で配信する。
+- ALB のヘルスチェックは `GET /healthz`。アイドルタイムアウトは既定の 60 秒のまま（SSE は 15 秒ごとにハートビートを送り、Node の keep-alive は 65 秒）。
+
+デプロイには AWS の認証情報と、イメージをビルドする Docker が要る。`questions.json` をリポジトリ直下に置いてから実行する。
 
 ```bash
-docker build -t live-quiz .
+cd infra && npm install
 ```
 
-より安く済ませるなら、Lightsail や EC2 の 1 台で同じコンテナを動かしてもよい（ディスクが残るので EFS は不要）。
-App Runner はリクエストのタイムアウトで SSE が定期的に切れるので向かない。
+アカウントとリージョンごとに一度だけ:
+
+```bash
+npx cdk bootstrap
+```
+
+Route 53 で管理しているドメインで HTTPS 配信する場合（おすすめ）:
+
+```bash
+npx cdk deploy -c domainName=quiz.example.com -c hostedZone=example.com
+```
+
+ドメインなしなら ALB の URL に HTTP で配信する:
+
+```bash
+npx cdk deploy
+```
+
+出力の `ServiceURL` が参加者向けの URL。`AdminTokenCommand` の値を実行すると司会のトークンが表示される。
+
+問題を差し替えるときは `questions.json` を編集してもう一度 `cdk deploy` する。デプロイ中はタスクが一度止まるので、本番中には行わないこと。
+
+イベントが終わったら `npx cdk destroy` ですべて消す。EFS のスナップショットも消えるので、残したい結果は先に控えておく。
 
 ## 開発
 
@@ -98,4 +123,10 @@ npm test
 
 ```bash
 npm run typecheck
+```
+
+インフラのテストと型チェックは `infra/` で実行する:
+
+```bash
+cd infra && npm test && npm run typecheck
 ```
