@@ -78,8 +78,8 @@ ADMIN_TOKEN=... BASE_URL=http://localhost:3000 PLAYERS=300 npm run loadtest
 - `/app/data` に EFS をマウントし、タスクが置き換わってもスコアを残す。
 - `ADMIN_TOKEN` は Secrets Manager で自動生成する。
 - コンテナイメージは `cdk deploy` のときにビルドして ECR に置く（`questions.json` を含むので公開しない）。
-- ドメインを渡すと ACM 証明書と Route 53 のレコードを作り、HTTPS で配信する。
-- ALB のヘルスチェックは `GET /healthz`。アイドルタイムアウトは既定の 60 秒のまま（SSE は 15 秒ごとにハートビートを送り、Node の keep-alive は 65 秒）。
+- HTTPS で配信する。ドメインを渡すと ACM 証明書と Route 53 のレコードを ALB に付ける。渡さなければ ALB の前に CloudFront を置いて `*.cloudfront.net` で配信し、ALB には CloudFront からしか届かないようにする（キャッシュはしない）。
+- ALB のヘルスチェックは `GET /healthz`。SSE は 15 秒ごとにハートビートを送るので、ALB のアイドルタイムアウト（60 秒）にも CloudFront の応答待ち（30 秒）にも掛からない。Node の keep-alive は ALB より長い 65 秒。
 
 デプロイには AWS の認証情報と、イメージをビルドする Docker が要る。`questions.json` をリポジトリ直下に置いてから実行する。
 
@@ -93,19 +93,19 @@ cd infra && npm install
 npx cdk bootstrap
 ```
 
-Route 53 で管理しているドメインで HTTPS 配信する場合（おすすめ）:
-
-```bash
-npx cdk deploy -c domainName=quiz.example.com -c hostedZone=example.com
-```
-
-ドメインなしなら ALB の URL に HTTP で配信する:
+ドメインなしで CloudFront から配信する場合:
 
 ```bash
 npx cdk deploy
 ```
 
-出力の `ServiceURL` が参加者向けの URL。`AdminTokenCommand` の値を実行すると司会のトークンが表示される。
+Route 53 で管理しているドメインで配信する場合:
+
+```bash
+npx cdk deploy -c domainName=quiz.example.com -c hostedZone=example.com
+```
+
+出力の `Url` が参加者向けの URL。`AdminTokenCommand` の値を実行すると司会のトークンが表示される。
 
 問題を差し替えるときは `questions.json` を編集してもう一度 `cdk deploy` する。デプロイ中はタスクが一度止まるので、本番中には行わないこと。
 

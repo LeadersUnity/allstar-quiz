@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { CfnOutput, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import { LoadBalancerV2Origin } from "aws-cdk-lib/aws-cloudfront-origins";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import { Platform } from "aws-cdk-lib/aws-ecr-assets";
 import * as ecs from "aws-cdk-lib/aws-ecs";
@@ -13,6 +15,7 @@ import type { Construct } from "constructs";
 
 export type QuizStackProps = StackProps & {
   // Serve over HTTPS at this name, with its certificate and DNS record in the given Route 53 hosted zone.
+  // Without it, CloudFront serves over HTTPS at its own *.cloudfront.net name.
   domain?: { name: string; zone: string };
 };
 
@@ -52,6 +55,8 @@ export class QuizStack extends Stack {
       circuitBreaker: { rollback: true },
       assignPublicIp: true,
       taskSubnets: { subnetType: ec2.SubnetType.PUBLIC },
+      // Behind CloudFront, the ALB admits CloudFront alone (below), so nobody can bypass HTTPS.
+      openListener: domain !== undefined,
       taskImageOptions: {
         image: ecs.ContainerImage.fromAsset(REPO_ROOT, { platform: Platform.LINUX_ARM64 }),
         containerPort: 3000,
@@ -91,6 +96,29 @@ export class QuizStack extends Stack {
       sourceVolume: "data",
       readOnly: false,
     });
+
+    if (domain) {
+      new CfnOutput(this, "Url", { value: `https://${domain.name}/` });
+    } else {
+      const cloudFrontPrefixList = ec2.PrefixList.fromLookup(this, "CloudFrontPrefixList", {
+        prefixListName: "com.amazonaws.global.cloudfront.origin-facing",
+      });
+      service.loadBalancer.connections.allowFrom(ec2.Peer.prefixList(cloudFrontPrefixList.prefixListId), ec2.Port.tcp(80));
+      const distribution = new cloudfront.Distribution(this, "Cdn", {
+        defaultBehavior: {
+          origin: new LoadBalancerV2Origin(service.loadBalancer, {
+            protocolPolicy: cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+          }),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+          // Every response is live state, so nothing is cached and every request reaches the app.
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          // Players' tokens travel in query strings and the admin token in the Authorization header.
+          originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER,
+        },
+      });
+      new CfnOutput(this, "Url", { value: `https://${distribution.distributionDomainName}/` });
+    }
 
     new CfnOutput(this, "AdminTokenCommand", {
       value: `aws secretsmanager get-secret-value --secret-id ${adminToken.secretArn} --query SecretString --output text`,
