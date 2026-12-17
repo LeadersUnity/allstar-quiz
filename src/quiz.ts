@@ -182,6 +182,7 @@ export class Quiz {
       id: player.id,
       name: player.name,
       choice: answer?.choice ?? null,
+      ms: answer?.ms ?? null,
       correct: this.phase === "revealed" && q ? answer?.choice === q.answer : null,
       score: standing?.score ?? 0,
       rank: standing?.rank ?? null,

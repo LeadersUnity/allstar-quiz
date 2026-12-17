@@ -184,7 +184,7 @@ export function createQuizServer({ quiz, adminToken, publicDir, onChange, now = 
         if (!player) return json(res, 401, { error: "unknown player" });
         const answer = quiz.answer(player, Number(index), Number(choice), now());
         scheduleProgress();
-        return json(res, 200, { choice: answer.choice });
+        return json(res, 200, answer);
       }
       const action = adminActions[path.match(/^\/api\/admin\/(\w+)$/)?.[1] ?? ""];
       if (action) {

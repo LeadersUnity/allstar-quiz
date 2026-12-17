@@ -66,6 +66,15 @@ test("the ranking shows over the current phase until the next question opens", (
   assert.equal(quiz.publicState(0).ranking, null);
 });
 
+test("a player's state carries the time they took on the current question", () => {
+  const quiz = new Quiz(questions);
+  const p = quiz.join("p");
+  quiz.open(0);
+  assert.equal(quiz.playerState(p, undefined).ms, null);
+  quiz.answer(p, 0, 0, 300);
+  assert.equal(quiz.playerState(p, undefined).ms, 300);
+});
+
 test("public state hides the tally until closed and the answer until revealed", () => {
   const quiz = new Quiz(questions);
   const p = quiz.join("p");

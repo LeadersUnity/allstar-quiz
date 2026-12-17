@@ -29,7 +29,7 @@
       <button data-action="reset" class="danger">リセット（参加者と回答をすべて消去）</button>
     </main>
     <script type="module">
-      import { $, connect, h, label, phaseLabels, post, startCountdown } from "/common.js";
+      import { $, connect, h, label, localDeadline, phaseLabels, post, startCountdown } from "/common.js";
 
       const KEY = "quiz-admin-token";
       let token = localStorage.getItem(KEY);
@@ -52,7 +52,7 @@
         const progress = state.index >= 0 ? `第${state.index + 1}問 / ` : "";
         $("status").textContent = `${phaseLabels[state.phase]}（${progress}全${state.total}問）`;
         renderCounts(state.players, state.answered);
-        startCountdown($("countdown"), state);
+        startCountdown($("countdown"), localDeadline(state));
         $("ranking-button").textContent = state.ranking === null ? "ランキング表示" : "ランキングを閉じる";
         for (const b of document.querySelectorAll("[data-action]")) b.disabled = !enabled[b.dataset.action]();
         $("questions").replaceChildren(

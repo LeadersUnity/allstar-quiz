@@ -28,7 +28,7 @@
     </main>
     <div id="corner-qr" class="qr corner" hidden></div>
     <script type="module">
-      import { $, connect, h, label, startCountdown } from "/common.js";
+      import { $, connect, h, label, localDeadline, seconds, startCountdown } from "/common.js";
       import qrcode from "/vendor/qrcode.mjs";
 
       let state = null;
@@ -52,7 +52,7 @@
       function render() {
         $("progress-label").textContent = state.index >= 0 ? `第${state.index + 1}問 / 全${state.total}問` : "";
         renderCounts(state.players, state.answered);
-        startCountdown($("countdown"), state);
+        startCountdown($("countdown"), localDeadline(state));
 
         // The ranking takes over the screen whatever the phase, and hands it back when hidden.
         const rankingShown = state.ranking !== null;
@@ -86,7 +86,7 @@
               h("td", { textContent: `${r.rank}位` }),
               h("td", { textContent: r.name }),
               h("td", { textContent: `${r.score}点` }),
-              h("td", { textContent: `${(r.timeMs / 1000).toFixed(2)}秒` }),
+              h("td", { textContent: seconds(r.timeMs) }),
             ),
           ),
         );

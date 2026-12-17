@@ -39,23 +39,30 @@ export async function post(url, body, headers = {}) {
   return data;
 }
 
-// Counts down to the server's deadline, corrected for the gap between the server's and this device's clocks.
+// Converts the server's deadline to this device's clock. Call it as the state arrives: the gap between
+// the clocks is measured against the state's serverNow, which goes stale once time passes.
+export function localDeadline(state) {
+  return state.closesAt === null ? null : state.closesAt - state.serverNow + Date.now();
+}
+
+// Counts down to a deadline from localDeadline().
 let countdownTimer;
-export function startCountdown(el, state) {
+export function startCountdown(el, deadline) {
   clearInterval(countdownTimer);
-  if (state.closesAt === null) {
+  if (deadline === null) {
     el.textContent = "";
     return;
   }
-  const offset = state.serverNow - Date.now();
   const tick = () => {
-    const sec = Math.max(0, Math.ceil((state.closesAt - Date.now() - offset) / 1000));
+    const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
     el.textContent = String(sec);
     if (sec === 0) clearInterval(countdownTimer);
   };
   tick();
   countdownTimer = setInterval(tick, 200);
 }
+
+export const seconds = (ms) => `${(ms / 1000).toFixed(2)}秒`;
 
 export const phaseLabels = {
   lobby: "開始前",
