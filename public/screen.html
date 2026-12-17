@@ -54,10 +54,13 @@
         renderCounts(state.players, state.answered);
         startCountdown($("countdown"), state);
 
-        $("lobby").hidden = state.phase !== "lobby";
-        $("corner-qr").hidden = state.phase === "lobby";
+        // The ranking takes over the screen whatever the phase, and hands it back when hidden.
+        const rankingShown = state.ranking !== null;
+        $("lobby").hidden = state.phase !== "lobby" || rankingShown;
+        $("corner-qr").hidden = !$("lobby").hidden;
 
-        const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
+        const showsQuestion = ["open", "closed", "revealed"].includes(state.phase) && !rankingShown;
+        const q = showsQuestion ? state.question : null;
         $("question").textContent = q?.text ?? "";
         const max = Math.max(1, ...(state.tally ?? []));
         $("choices").replaceChildren(
@@ -74,7 +77,7 @@
           }),
         );
 
-        $("ranking").hidden = state.phase !== "ranking";
+        $("ranking").hidden = !rankingShown;
         $("ranking").tBodies[0].replaceChildren(
           ...(state.ranking ?? []).map((r) =>
             h(

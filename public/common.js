@@ -62,5 +62,4 @@ export const phaseLabels = {
   open: "回答受付中",
   closed: "締め切り",
   revealed: "正解発表",
-  ranking: "結果発表",
 };

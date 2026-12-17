@@ -128,7 +128,7 @@ export function createQuizServer({ quiz, adminToken, publicDir, onChange, now = 
     next: () => quiz.open(now()),
     close: () => quiz.close(),
     reveal: () => quiz.reveal(),
-    ranking: () => quiz.showRanking(),
+    ranking: () => quiz.toggleRanking(),
     reset: () => quiz.reset(),
   };
 

@@ -54,6 +54,18 @@ test("the current question adds to scores only once revealed", () => {
   assert.equal(quiz.standings()[0].score, 1);
 });
 
+test("the ranking shows over the current phase until the next question opens", () => {
+  const quiz = new Quiz(questions);
+  quiz.open(0);
+  assert.throws(() => quiz.toggleRanking(), /still open/);
+  quiz.close();
+  quiz.toggleRanking();
+  assert.equal(quiz.publicState(0).phase, "closed");
+  assert.notEqual(quiz.publicState(0).ranking, null);
+  quiz.open(0);
+  assert.equal(quiz.publicState(0).ranking, null);
+});
+
 test("public state hides the tally until closed and the answer until revealed", () => {
   const quiz = new Quiz(questions);
   const p = quiz.join("p");

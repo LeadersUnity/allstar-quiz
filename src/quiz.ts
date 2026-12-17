@@ -7,7 +7,7 @@ export type Question = {
   timeLimitSec: number;
 };
 
-export type Phase = "lobby" | "open" | "closed" | "revealed" | "ranking";
+export type Phase = "lobby" | "open" | "closed" | "revealed";
 
 export type Answer = { choice: number; ms: number };
 
@@ -22,6 +22,7 @@ export type Standing = { id: number; name: string; score: number; timeMs: number
 
 export type Snapshot = {
   phase: Phase;
+  rankingShown: boolean;
   index: number;
   openedAt: number;
   closesAt: number;
@@ -60,6 +61,8 @@ export function parseQuestions(data: unknown): Question[] {
 export class Quiz {
   readonly questions: Question[];
   phase: Phase = "lobby";
+  // The screen shows the ranking over the current phase, which players' devices keep showing.
+  rankingShown = false;
   index = -1;
   openedAt = 0;
   closesAt = 0;
@@ -91,6 +94,7 @@ export class Quiz {
     if (!next) throw new QuizError(409, "no more questions");
     this.index++;
     this.phase = "open";
+    this.rankingShown = false;
     this.openedAt = now;
     this.closesAt = now + next.timeLimitSec * 1000;
     this.tally = next.choices.map(() => 0);
@@ -106,9 +110,9 @@ export class Quiz {
     this.phase = "revealed";
   }
 
-  showRanking(): void {
+  toggleRanking(): void {
     if (this.phase === "open") throw new QuizError(409, "question is still open");
-    this.phase = "ranking";
+    this.rankingShown = !this.rankingShown;
   }
 
   answer(player: Player, index: number, choice: number, now: number): Answer {
@@ -132,7 +136,7 @@ export class Quiz {
   // Score is the number of correct answers; ties are broken by the total time of those answers.
   // The current question counts only once revealed, so scores do not give its answer away.
   standings(): Standing[] {
-    const scored = this.phase === "revealed" || this.phase === "ranking" ? this.index + 1 : this.index;
+    const scored = this.phase === "revealed" ? this.index + 1 : this.index;
     const rows = [...this.players.values()].map((p) => {
       let score = 0;
       let timeMs = 0;
@@ -166,7 +170,7 @@ export class Quiz {
       answer: this.phase === "revealed" ? q?.answer : null,
       players: this.players.size,
       answered: this.answeredCount(),
-      ranking: this.phase === "ranking" ? this.standings().slice(0, RANKING_SIZE) : null,
+      ranking: this.rankingShown ? this.standings().slice(0, RANKING_SIZE) : null,
     };
   }
 
@@ -187,6 +191,7 @@ export class Quiz {
   snapshot(): Snapshot {
     return {
       phase: this.phase,
+      rankingShown: this.rankingShown,
       index: this.index,
       openedAt: this.openedAt,
       closesAt: this.closesAt,
@@ -196,6 +201,7 @@ export class Quiz {
 
   restore(s: Snapshot): void {
     this.phase = s.phase;
+    this.rankingShown = s.rankingShown;
     this.index = s.index;
     this.openedAt = s.openedAt;
     this.closesAt = s.closesAt;
@@ -209,6 +215,6 @@ export class Quiz {
   }
 
   reset(): void {
-    this.restore({ phase: "lobby", index: -1, openedAt: 0, closesAt: 0, players: [] });
+    this.restore({ phase: "lobby", rankingShown: false, index: -1, openedAt: 0, closesAt: 0, players: [] });
   }
 }
