@@ -3,6 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <title>クイズ スクリーン</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Shippori+Mincho:wght@400;700&display=swap" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body class="screen">
@@ -12,10 +15,13 @@
       <span id="countdown" class="countdown"></span>
     </header>
     <main>
-      <section id="lobby" hidden>
-        <h1>参加はこちら</h1>
-        <div id="join-qr" class="qr"></div>
-        <p id="join-url" class="url"></p>
+      <section id="lobby" class="lobby" hidden>
+        <img class="logo" src="/logo.svg" alt="Xmas Camp 2026" />
+        <div>
+          <h1>参加はこちら</h1>
+          <div id="join-qr" class="qr"></div>
+          <p id="join-url" class="url"></p>
+        </div>
       </section>
       <h1 id="question"></h1>
       <ol id="choices" class="choices"></ol>

@@ -1,23 +1,86 @@
+/* After the Christmas Camp 2026 site: a night sky, mincho type, and headings that glow from yellow to cyan. */
+:root {
+  --night: #031134;
+  --night-deep: #0a0707;
+  --glow: linear-gradient(90deg, #fffaa2, #65faff);
+  --gold: #c79b3f;
+  --wine: #5e0d0c;
+  --cyan: #65faff;
+  --line: rgb(255 255 255 / 0.35);
+  /* Shippori Mincho is loaded on the screen and admin pages only; phones fall back to their own mincho. */
+  --font-mincho: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif;
+  --font-display: "Playfair Display", var(--font-mincho);
+  color-scheme: dark;
+}
+
+/* Layout rules below set display, which would otherwise override the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 body {
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-mincho);
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  color: #fff;
+  background: linear-gradient(var(--night), var(--night-deep)) fixed;
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
 }
 
+h1,
+h2,
+.brand,
+.countdown {
+  width: fit-content;
+  background: var(--glow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand {
+  margin: 0 auto 1rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
 button,
 input {
   font: inherit;
+  letter-spacing: inherit;
   padding: 0.5rem 1rem;
+  border-radius: 10px;
+}
+
+input {
+  border: 1px solid var(--gold);
+  background: #fff;
+  color: #111;
+}
+
+button {
+  border: 1px solid var(--gold);
+  background: var(--wine);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .error {
-  color: #c00;
+  color: #ff8a80;
 }
 
 .countdown {
-  font-size: 2rem;
-  font-weight: bold;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
 }
 
 .choices {
@@ -30,14 +93,23 @@ input {
 .choices button {
   text-align: left;
   padding: 1rem;
+  border-color: var(--line);
+  background: rgb(255 255 255 / 0.08);
 }
 
 .selected {
-  outline: 3px solid #06c;
+  outline: 3px solid var(--cyan);
 }
 
-.correct {
-  background: #cfc;
+.choices .selected,
+.choices .correct {
+  opacity: 1;
+}
+
+.choices .correct {
+  background: var(--glow);
+  color: var(--night);
+  font-weight: 700;
 }
 
 .actions {
@@ -48,40 +120,61 @@ input {
 
 .current {
   font-weight: bold;
+  color: #fffaa2;
 }
 
 .danger {
   margin-top: 2rem;
-  color: #c00;
+  border-color: #ff8a80;
+  background: transparent;
+  color: #ff8a80;
 }
 
-/* Front screen: large type for a projector. */
+/* Front screen: large type for a projector, over the camp's starry sky. */
 .screen {
   max-width: none;
   font-size: 2rem;
+  background:
+    linear-gradient(rgb(3 17 52 / 0.5), rgb(3 17 52 / 0.5)),
+    url("/sky.jpg") center / cover fixed,
+    var(--night);
 }
 
 .screen header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+}
+
+.screen .lobby {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2rem;
+}
+
+.screen .logo {
+  width: 100%;
 }
 
 .screen .url {
-  font-size: 3rem;
-  font-weight: bold;
+  font-size: 1.5rem;
+  word-break: break-all;
 }
 
-.screen .choices li {
+.screen li {
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 1rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
 }
 
 .screen .bar {
   width: 40%;
   text-align: right;
-  background: linear-gradient(to left, #9cf calc(var(--ratio) * 100%), transparent 0);
+  background: linear-gradient(to left, rgb(199 155 63 / 0.8) calc(var(--ratio) * 100%), transparent 0);
 }
 
 .screen table {
@@ -89,14 +182,18 @@ input {
   border-collapse: collapse;
 }
 
+.screen th {
+  color: var(--gold);
+}
+
 .screen td,
 .screen th {
   padding: 0.25rem 1rem;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--line);
 }
 
 .screen .qr svg {
-  width: min(50vh, 50vw);
+  width: min(50vh, 40vw);
   height: auto;
 }
 
