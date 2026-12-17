@@ -99,3 +99,13 @@ input {
   width: min(50vh, 50vw);
   height: auto;
 }
+
+.screen .qr.corner {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+}
+
+.screen .qr.corner svg {
+  width: min(20vh, 20vw);
+}

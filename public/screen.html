@@ -26,6 +26,7 @@
         <tbody></tbody>
       </table>
     </main>
+    <div id="corner-qr" class="qr corner" hidden></div>
     <script type="module">
       import { $, connect, h, label, startCountdown } from "/common.js";
       import qrcode from "/vendor/qrcode.mjs";
@@ -38,7 +39,10 @@
       const qr = qrcode(0, "M");
       qr.addData(joinUrl);
       qr.make();
-      $("join-qr").innerHTML = qr.createSvgTag({ margin: 4, scalable: true });
+      const qrSvg = qr.createSvgTag({ margin: 4, scalable: true });
+      // Shown large in the lobby, then small in a corner so latecomers can still join.
+      $("join-qr").innerHTML = qrSvg;
+      $("corner-qr").innerHTML = qrSvg;
 
       function renderCounts(players, answered) {
         $("counts").textContent =
@@ -51,6 +55,7 @@
         startCountdown($("countdown"), state);
 
         $("lobby").hidden = state.phase !== "lobby";
+        $("corner-qr").hidden = state.phase === "lobby";
 
         const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
         $("question").textContent = q?.text ?? "";
