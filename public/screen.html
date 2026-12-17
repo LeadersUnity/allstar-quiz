@@ -14,6 +14,7 @@
     <main>
       <section id="lobby" hidden>
         <h1>参加はこちら</h1>
+        <div id="join-qr" class="qr"></div>
         <p id="join-url" class="url"></p>
       </section>
       <h1 id="question"></h1>
@@ -27,8 +28,17 @@
     </main>
     <script type="module">
       import { $, connect, h, label, startCountdown } from "/common.js";
+      import qrcode from "/vendor/qrcode.mjs";
 
       let state = null;
+
+      const joinUrl = `${location.origin}/`;
+      $("join-url").textContent = joinUrl;
+      // Type 0 picks the smallest version that fits; level M survives some glare on a projected image.
+      const qr = qrcode(0, "M");
+      qr.addData(joinUrl);
+      qr.make();
+      $("join-qr").innerHTML = qr.createSvgTag({ margin: 4, scalable: true });
 
       function renderCounts(players, answered) {
         $("counts").textContent =
@@ -41,7 +51,6 @@
         startCountdown($("countdown"), state);
 
         $("lobby").hidden = state.phase !== "lobby";
-        $("join-url").textContent = `${location.origin}/`;
 
         const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
         $("question").textContent = q?.text ?? "";

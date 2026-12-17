@@ -22,7 +22,7 @@ async function start(timeLimitSec = 10) {
     cleanups.unshift(() => client.close());
     return client;
   };
-  return { post, sse };
+  return { get: (path: string) => fetch(base + path), post, sse };
 }
 
 test("a player sees the question, answers it and gets their result", async () => {
@@ -41,6 +41,13 @@ test("a player sees the question, answers it and gets their result", async () =>
   await player.next("me");
   const me = await player.next("me");
   assert.deepEqual([me.correct, me.score, me.rank], [true, 1, 1]);
+});
+
+test("the QR code library is served as a browser module", async () => {
+  const { get } = await start();
+  const res = await get("/vendor/qrcode.mjs");
+  assert.equal(res.headers.get("content-type"), "text/javascript; charset=utf-8");
+  assert.match(await res.text(), /export default qrcode/);
 });
 
 test("admin actions require the admin token", async () => {

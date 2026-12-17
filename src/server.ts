@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { frame, Hub } from "./hub.ts";
 import { type Quiz, QuizError } from "./quiz.ts";
 
@@ -19,27 +20,35 @@ const PROGRESS_INTERVAL_MS = 500;
 const MAX_BODY_BYTES = 1024;
 
 const PAGES: Record<string, string> = { "/": "play.html", "/screen": "screen.html", "/admin": "admin.html" };
+// Browser modules served straight from node_modules, keyed by the path pages import them from.
+const VENDOR: Record<string, string> = { "/vendor/qrcode.mjs": "qrcode-generator" };
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
 };
 
 type StaticFile = { body: Buffer; type: string; etag: string };
 
+function loadFile(path: string): StaticFile {
+  const body = readFileSync(path);
+  const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
+  return { body, type: CONTENT_TYPES[extname(path)] ?? "application/octet-stream", etag };
+}
+
 // Static files are small and few: read them once and answer repeat visits with 304.
 function loadStatic(dir: string): Map<string, StaticFile> {
   const byName = new Map<string, StaticFile>();
-  for (const name of readdirSync(dir)) {
-    const body = readFileSync(join(dir, name));
-    const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
-    byName.set(name, { body, type: CONTENT_TYPES[extname(name)] ?? "application/octet-stream", etag });
-  }
+  for (const name of readdirSync(dir)) byName.set(name, loadFile(join(dir, name)));
   const byPath = new Map<string, StaticFile>();
   for (const [name, file] of byName) byPath.set(`/${name}`, file);
   for (const [path, name] of Object.entries(PAGES)) {
     const file = byName.get(name);
     if (file) byPath.set(path, file);
+  }
+  for (const [path, specifier] of Object.entries(VENDOR)) {
+    byPath.set(path, loadFile(fileURLToPath(import.meta.resolve(specifier))));
   }
   return byPath;
 }

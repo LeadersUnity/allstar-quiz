@@ -94,3 +94,8 @@ input {
   padding: 0.25rem 1rem;
   border-bottom: 1px solid #ccc;
 }
+
+.screen .qr svg {
+  width: min(50vh, 50vw);
+  height: auto;
+}

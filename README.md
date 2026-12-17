@@ -13,7 +13,11 @@
 
 ## 使い方
 
-Node.js 24 以上が必要（TypeScript をそのまま実行する）。依存パッケージは型チェック用のみ。
+Node.js 24 以上が必要（TypeScript をそのまま実行する）。実行時の依存はスクリーンの QR コードを描く `qrcode-generator` のみ。
+
+```bash
+npm install
+```
 
 ```bash
 cp questions.example.json questions.json
