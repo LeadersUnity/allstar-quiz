@@ -100,6 +100,10 @@ input {
   height: auto;
 }
 
+.screen {
+  --corner-qr-size: min(20vh, 20vw);
+}
+
 .screen .qr.corner {
   position: fixed;
   right: 1rem;
@@ -107,5 +111,10 @@ input {
 }
 
 .screen .qr.corner svg {
-  width: min(20vh, 20vw);
+  width: var(--corner-qr-size);
+}
+
+/* Keep content clear of the corner QR code, however tall it grows: it stays left of the code. */
+.screen:has(.qr.corner:not([hidden])) main {
+  margin-right: calc(var(--corner-qr-size) + 1rem);
 }
