@@ -27,7 +27,7 @@
       <p id="error" class="error"></p>
     </main>
     <script type="module">
-      import { $, connect, h, label, localDeadline, post, seconds, startCountdown } from "/common.js";
+      import { $, choiceLabel, connect, h, localDeadline, post, seconds, startCountdown } from "/common.js";
 
       const KEY = "quiz-token";
       // The token is kept in the URL as well as in storage: a QR code may open an in-app browser,
@@ -92,10 +92,10 @@
         $("question").textContent = q ? `Q${state.index + 1}. ${q.text}` : "";
         const canAnswer = state.phase === "open" && me.choice === null;
         $("choices").replaceChildren(
-          ...(q?.choices ?? []).map((text, i) => {
+          ...(q?.choices ?? []).map((choice, i) => {
             const classes = [i === me.choice && "selected", i === state.answer && "correct"];
             return h("button", {
-              textContent: `${label(i)}. ${text}`,
+              textContent: choiceLabel(choice, i),
               className: classes.filter(Boolean).join(" "),
               disabled: !canAnswer,
               onclick: () => answer(i),

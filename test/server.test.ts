@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { afterEach, test } from "node:test";
-import { Quiz } from "../src/quiz.ts";
+import { parseQuestions, Quiz } from "../src/quiz.ts";
 import { createQuizServer } from "../src/server.ts";
 import { SseClient } from "./sse-client.ts";
 
@@ -10,8 +10,13 @@ const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((f) => f()));
 
 async function start(timeLimitSec = 10) {
-  const quiz = new Quiz([{ text: "Q1", choices: ["a", "b"], answer: 0, timeLimitSec }]);
-  const app = createQuizServer({ quiz, adminToken: "secret", publicDir: new URL("../public", import.meta.url).pathname });
+  const quiz = new Quiz(parseQuestions([{ text: "Q1", choices: ["a", "b"], answer: 0, timeLimitSec }]));
+  const app = createQuizServer({
+    quiz,
+    adminToken: "secret",
+    publicDir: new URL("../public", import.meta.url).pathname,
+    images: new Map([["/images/x", { body: Buffer.from("png"), type: "image/png", hash: "x" }]]),
+  });
   await new Promise<void>((resolve) => app.server.listen(0, resolve));
   cleanups.push(() => app.close());
   const base = `http://localhost:${(app.server.address() as AddressInfo).port}`;
@@ -48,6 +53,13 @@ test("the QR code library is served as a browser module", async () => {
   const res = await get("/vendor/qrcode.mjs");
   assert.equal(res.headers.get("content-type"), "text/javascript; charset=utf-8");
   assert.match(await res.text(), /export default qrcode/);
+});
+
+test("the questions' images are served at their URLs", async () => {
+  const { get } = await start();
+  const res = await get("/images/x");
+  assert.equal(res.headers.get("content-type"), "image/png");
+  assert.equal(await res.text(), "png");
 });
 
 test("admin actions require the admin token", async () => {

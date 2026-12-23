@@ -32,7 +32,7 @@
       <button data-action="reset" class="danger">リセット（参加者と回答をすべて消去）</button>
     </main>
     <script type="module">
-      import { $, connect, h, label, localDeadline, phaseLabels, post, startCountdown } from "/common.js";
+      import { $, choiceLabel, connect, h, localDeadline, phaseLabels, post, startCountdown } from "/common.js";
 
       const KEY = "quiz-admin-token";
       let token = localStorage.getItem(KEY);
@@ -60,7 +60,7 @@
         for (const b of document.querySelectorAll("[data-action]")) b.disabled = !enabled[b.dataset.action]();
         $("questions").replaceChildren(
           ...questions.map((q, i) =>
-            h("li", { className: i === state.index ? "current" : "" }, `${q.text}（正解: ${label(q.answer)}. ${q.choices[q.answer]}）`),
+            h("li", { className: i === state.index ? "current" : "" }, `${q.text}（正解: ${choiceLabel(q.choices[q.answer], q.answer)}）`),
           ),
         );
       }

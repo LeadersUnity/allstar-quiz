@@ -171,6 +171,58 @@ button:disabled {
   background: rgb(255 255 255 / 0.06);
 }
 
+.screen .question-body {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.screen .question-body .choices {
+  flex: 1;
+  margin: 0;
+}
+
+/* Fixed heights, so nothing moves when an image finishes loading. */
+.screen .question-body img {
+  height: 45vh;
+  max-width: 45%;
+  object-fit: contain;
+}
+
+/* Image choices stand side by side, under the question's own image if it has one. */
+.screen .image-choices {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.screen .image-choices > img {
+  height: 20vh;
+  max-width: 100%;
+}
+
+.screen .image-choices .choices {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.screen .image-choices li {
+  flex-direction: column;
+}
+
+.screen .image-choices li img {
+  height: 30vh;
+  max-width: 100%;
+}
+
+/* Leave room for the question's own image above. */
+.screen .image-choices > img:not([hidden]) + .choices li img {
+  height: 20vh;
+}
+
+.screen .image-choices .bar {
+  width: 100%;
+}
+
 .screen .bar {
   width: 40%;
   text-align: right;

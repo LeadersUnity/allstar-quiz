@@ -24,7 +24,10 @@
         </div>
       </section>
       <h1 id="question"></h1>
-      <ol id="choices" class="choices"></ol>
+      <div id="question-body" class="question-body">
+        <img id="question-image" alt="" hidden />
+        <ol id="choices" class="choices"></ol>
+      </div>
       <table id="ranking" hidden>
         <thead>
           <tr><th>順位</th><th>名前</th><th>得点</th><th>正解の合計時間</th></tr>
@@ -34,7 +37,7 @@
     </main>
     <div id="corner-qr" class="qr corner" hidden></div>
     <script type="module">
-      import { $, connect, h, label, localDeadline, seconds, startCountdown } from "/common.js";
+      import { $, choiceLabel, connect, h, localDeadline, seconds, startCountdown } from "/common.js";
       import qrcode from "/vendor/qrcode.mjs";
 
       let state = null;
@@ -68,14 +71,19 @@
         const showsQuestion = ["open", "closed", "revealed"].includes(state.phase) && !rankingShown;
         const q = showsQuestion ? state.question : null;
         $("question").textContent = q?.text ?? "";
+        $("question-image").hidden = !q?.image;
+        if (q?.image) $("question-image").src = q.image;
+        const choices = q?.choices ?? [];
         const max = Math.max(1, ...(state.tally ?? []));
+        $("question-body").classList.toggle("image-choices", choices.some((c) => c.image));
         $("choices").replaceChildren(
-          ...(q?.choices ?? []).map((text, i) => {
+          ...choices.map((choice, i) => {
             const count = state.tally?.[i];
             return h(
               "li",
               { className: i === state.answer ? "correct" : "" },
-              h("span", { textContent: `${label(i)}. ${text}` }),
+              choice.image ? h("img", { src: choice.image, alt: "" }) : null,
+              h("span", { textContent: choiceLabel(choice, i) }),
               count === undefined
                 ? null
                 : h("span", { className: "bar", style: `--ratio: ${count / max}`, textContent: `${count}人` }),

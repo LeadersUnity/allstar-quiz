@@ -1,15 +1,18 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { frame, Hub } from "./hub.ts";
 import { type Quiz, QuizError } from "./quiz.ts";
+import { loadFile, type StaticFile } from "./static-file.ts";
 
 export type Options = {
   quiz: Quiz;
   adminToken: string;
   publicDir: string;
+  // The questions' images by URL path, as loadImages() returns them.
+  images?: Map<string, StaticFile>;
   // Called after every state change, e.g. to persist a snapshot.
   onChange?: () => void;
   now?: () => number;
@@ -22,22 +25,6 @@ const MAX_BODY_BYTES = 1024;
 const PAGES: Record<string, string> = { "/": "play.html", "/screen": "screen.html", "/admin": "admin.html" };
 // Browser modules served straight from node_modules, keyed by the path pages import them from.
 const VENDOR: Record<string, string> = { "/vendor/qrcode.mjs": "qrcode-generator" };
-const CONTENT_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".jpg": "image/jpeg",
-};
-
-type StaticFile = { body: Buffer; type: string; etag: string };
-
-function loadFile(path: string): StaticFile {
-  const body = readFileSync(path);
-  const etag = `"${createHash("sha1").update(body).digest("base64url")}"`;
-  return { body, type: CONTENT_TYPES[extname(path)] ?? "application/octet-stream", etag };
-}
 
 // Static files are small and few: read them once and answer repeat visits with 304.
 function loadStatic(dir: string): Map<string, StaticFile> {
@@ -79,8 +66,8 @@ function digest(s: string): Buffer {
   return createHash("sha256").update(s).digest();
 }
 
-export function createQuizServer({ quiz, adminToken, publicDir, onChange, now = Date.now }: Options) {
-  const files = loadStatic(publicDir);
+export function createQuizServer({ quiz, adminToken, publicDir, images, onChange, now = Date.now }: Options) {
+  const files = new Map([...loadStatic(publicDir), ...(images ?? [])]);
   const hub = new Hub();
   const adminDigest = digest(adminToken);
   let closeTimer: NodeJS.Timeout | undefined;
@@ -161,8 +148,9 @@ export function createQuizServer({ quiz, adminToken, publicDir, onChange, now = 
       }
       const file = files.get(path);
       if (file) {
-        const headers = { "Content-Type": file.type, "Cache-Control": "no-cache", ETag: file.etag };
-        if (req.headers["if-none-match"] === file.etag) {
+        const etag = `"${file.hash}"`;
+        const headers = { "Content-Type": file.type, "Cache-Control": "no-cache", ETag: etag };
+        if (req.headers["if-none-match"] === etag) {
           res.writeHead(304, headers);
           res.end();
         } else {

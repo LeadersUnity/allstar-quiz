@@ -2,7 +2,8 @@
 
 export const $ = (id) => document.getElementById(id);
 
-export const label = (i) => String.fromCharCode(65 + i);
+// "A. text", or just "A" for a choice that is only an image.
+export const choiceLabel = (choice, i) => [String.fromCharCode(65 + i), choice.text].filter(Boolean).join(". ");
 
 // Builds an element. Text is always set as textContent, so user-supplied names cannot inject HTML.
 export function h(tag, props = {}, ...children) {

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { loadImages } from "./images.ts";
 import { parseQuestions, Quiz } from "./quiz.ts";
 import { createQuizServer } from "./server.ts";
 
@@ -15,7 +16,11 @@ if (!adminToken) {
   process.exit(1);
 }
 
-const quiz = new Quiz(parseQuestions(JSON.parse(readFileSync(questionsFile, "utf8"))));
+const { questions, images } = loadImages(
+  parseQuestions(JSON.parse(readFileSync(questionsFile, "utf8"))),
+  dirname(questionsFile),
+);
+const quiz = new Quiz(questions);
 if (existsSync(dataFile)) quiz.restore(JSON.parse(readFileSync(dataFile, "utf8")));
 
 // Write to a temporary file and rename, so a crash mid-write never leaves a truncated snapshot.
@@ -30,6 +35,7 @@ const app = createQuizServer({
   quiz,
   adminToken,
   publicDir: new URL("../public", import.meta.url).pathname,
+  images,
   onChange: () => {
     saveTimer ??= setTimeout(() => {
       saveTimer = undefined;

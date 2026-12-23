@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+export type Choice = { text: string; image: string | null };
+
 export type Question = {
   text: string;
-  choices: string[];
+  image: string | null;
+  choices: Choice[];
   answer: number;
   timeLimitSec: number;
 };
@@ -40,21 +43,30 @@ export class QuizError extends Error {
 const MAX_NAME_LENGTH = 20;
 const RANKING_SIZE = 10;
 
+// A choice is written as its text alone, or as an object with an image, a text or both.
+function parseChoice(c: any): Choice {
+  return typeof c === "string" ? { text: c, image: null } : { text: c?.text ?? "", image: c?.image ?? null };
+}
+
+const isImage = (value: unknown) => value === null || typeof value === "string";
+
 export function parseQuestions(data: unknown): Question[] {
   if (!Array.isArray(data) || data.length === 0) throw new Error("questions must be a non-empty array");
   return data.map((q, i) => {
+    const image = q?.image ?? null;
+    const choices: Choice[] = Array.isArray(q?.choices) ? q.choices.map(parseChoice) : [];
     const valid =
       typeof q?.text === "string" &&
-      Array.isArray(q.choices) &&
-      q.choices.length >= 2 &&
-      q.choices.every((c: unknown) => typeof c === "string") &&
+      isImage(image) &&
+      choices.length >= 2 &&
+      choices.every((c) => typeof c.text === "string" && isImage(c.image) && (c.text || c.image)) &&
       Number.isInteger(q.answer) &&
       q.answer >= 0 &&
-      q.answer < q.choices.length &&
+      q.answer < choices.length &&
       typeof q.timeLimitSec === "number" &&
       q.timeLimitSec > 0;
     if (!valid) throw new Error(`invalid question #${i + 1}`);
-    return { text: q.text, choices: q.choices, answer: q.answer, timeLimitSec: q.timeLimitSec };
+    return { text: q.text, image, choices, answer: q.answer, timeLimitSec: q.timeLimitSec };
   });
 }
 
@@ -163,7 +175,7 @@ export class Quiz {
       phase: this.phase,
       index: this.index,
       total: this.questions.length,
-      question: q ? { text: q.text, choices: q.choices } : null,
+      question: q ? { text: q.text, image: q.image, choices: q.choices } : null,
       serverNow: now,
       closesAt: this.phase === "open" ? this.closesAt : null,
       tally: this.phase === "closed" || this.phase === "revealed" ? this.tally : null,

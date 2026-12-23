@@ -5,6 +5,7 @@ RUN npm ci --omit=dev
 COPY src ./src
 COPY public ./public
 COPY questions.json ./
+COPY images ./images
 # Snapshot directory; mount persistent storage (e.g. EFS) here to keep scores across task replacements.
 RUN mkdir data && chown node data
 USER node

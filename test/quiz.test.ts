@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseQuestions, Quiz } from "../src/quiz.ts";
 
-const questions = [
+const questions = parseQuestions([
   { text: "Q1", choices: ["a", "b"], answer: 0, timeLimitSec: 10 },
   { text: "Q2", choices: ["a", "b"], answer: 1, timeLimitSec: 10 },
-];
+]);
 
 test("a player answers each question once, and only while it is open", () => {
   const quiz = new Quiz(questions);
@@ -101,4 +101,12 @@ test("a snapshot restored from JSON keeps players, answers and the tally", () =>
 
 test("parseQuestions rejects an answer outside the choices", () => {
   assert.throws(() => parseQuestions([{ ...questions[0], answer: 2 }]), /invalid question #1/);
+});
+
+test("parseQuestions takes a choice as a text, an image or both, but not neither", () => {
+  const parse = (choice: unknown) => parseQuestions([{ ...questions[0], choices: ["a", choice] }])[0].choices[1];
+  assert.deepEqual(parse("b"), { text: "b", image: null });
+  assert.deepEqual(parse({ image: "b.png" }), { text: "", image: "b.png" });
+  assert.deepEqual(parse({ text: "b", image: "b.png" }), { text: "b", image: "b.png" });
+  assert.throws(() => parse({}), /invalid question #1/);
 });

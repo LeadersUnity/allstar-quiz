@@ -4,7 +4,7 @@
 
 | URL       | 使う人   | 内容                                                       |
 | --------- | -------- | ---------------------------------------------------------- |
-| `/`       | 参加者   | ニックネームで参加し、選択肢をタップして解答する           |
+| `/`       | 参加者   | ニックネームで参加し、選択肢をタップして解答する（画像は表示しない） |
 | `/screen` | スクリーン | 問題・残り時間・回答数・回答分布・正解・ランキングを表示 |
 | `/admin`  | 司会     | 出題 → 締め切り → 正解発表 → ランキング表示 を操作する     |
 
@@ -34,13 +34,26 @@ ADMIN_TOKEN=$(openssl rand -hex 16) npm start
 | `QUESTIONS_FILE` | `questions.json`  | 問題ファイル                           |
 | `DATA_FILE`      | `data/state.json` | 参加者と解答のスナップショット         |
 
-問題ファイルの形式（`answer` は 0 始まりの選択肢番号）:
+問題ファイルの形式:
 
 ```json
-[{ "text": "Perl の作者は？", "choices": ["Larry Wall", "Guido van Rossum"], "answer": 0, "timeLimitSec": 20 }]
+[
+  { "text": "Perl の作者は？", "choices": ["Larry Wall", "Guido van Rossum"], "answer": 0, "timeLimitSec": 20 },
+  {
+    "text": "この動物は？",
+    "image": "images/question.jpg",
+    "choices": ["ラクダ", { "image": "images/b.png" }, { "text": "ヤギ", "image": "images/c.png" }],
+    "answer": 0,
+    "timeLimitSec": 20
+  }
+]
 ```
 
-`questions.json` は答えを含むので Git に入れない（`.gitignore` 済み）。
+- `answer` は 0 始まりの選択肢番号。
+- `image` は問題ファイルから見た画像のパス。問題にも選択肢にも付けられ、選択肢は `text` を省いて画像だけにできる。画像はスクリーンにだけ表示し、参加者の画面には記号（A, B, …）と `text` だけを出す。
+- 画像は JPEG / PNG / GIF / WebP / SVG。出題してから読み込むので、1 枚あたり数百 KB までに縮小しておく。
+
+`questions.json` と `images/` は答えを含むので Git に入れない（`.gitignore` 済み）。画像の URL は内容のハッシュなので、ファイル名から答えは漏れない。
 
 ## 負荷への配慮
 
@@ -77,7 +90,7 @@ ADMIN_TOKEN=... BASE_URL=http://localhost:3000 PLAYERS=300 npm run loadtest
 - VPC はパブリックサブネットだけで、NAT ゲートウェイは作らない。タスクには ALB からしか届かない。
 - `/app/data` に EFS をマウントし、タスクが置き換わってもスコアを残す。
 - `ADMIN_TOKEN` は Secrets Manager で自動生成する。
-- コンテナイメージは `cdk deploy` のときにビルドして ECR に置く（`questions.json` を含むので公開しない）。
+- コンテナイメージは `cdk deploy` のときにビルドして ECR に置く（`questions.json` と `images/` を含むので公開しない）。
 - HTTPS で配信する。ドメインを渡すと ACM 証明書と Route 53 のレコードを ALB に付ける。渡さなければ ALB の前に CloudFront を置いて `*.cloudfront.net` で配信し、ALB には CloudFront からしか届かないようにする（キャッシュはしない）。
 - ALB のヘルスチェックは `GET /healthz`。SSE は 15 秒ごとにハートビートを送るので、ALB のアイドルタイムアウト（60 秒）にも CloudFront の応答待ち（30 秒）にも掛からない。Node の keep-alive は ALB より長い 65 秒。
 
@@ -107,7 +120,7 @@ npx cdk deploy -c domainName=quiz.example.com -c hostedZone=example.com
 
 出力の `Url` が参加者向けの URL。`AdminTokenCommand` の値を実行すると司会のトークンが表示される。
 
-問題を差し替えるときは `questions.json` を編集してもう一度 `cdk deploy` する。デプロイ中はタスクが一度止まるので、本番中には行わないこと。
+問題を差し替えるときは `questions.json` と `images/` を編集してもう一度 `cdk deploy` する。デプロイ中はタスクが一度止まるので、本番中には行わないこと。
 
 イベントが終わったら `npx cdk destroy` ですべて消す。EFS のスナップショットも消えるので、残したい結果は先に控えておく。
 
