@@ -32,7 +32,7 @@ body {
   max-width: 40rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 0.75rem;
+  padding: 14px;
   display: flex;
   flex-direction: column;
 }
@@ -55,19 +55,20 @@ h2 {
 
 /* A sign with a row of bulbs along its top and bottom edges. */
 .marquee {
+  --bulb-row: 18px;
   margin: 0 0 1rem;
-  padding: 0.55em 0.5em;
+  padding: calc(var(--bulb-row) + 6px) 0;
   font-family: var(--font-sign);
   font-size: 1.4rem;
   font-weight: 400;
-  line-height: 1.3;
+  line-height: 1.35;
   text-align: center;
   color: var(--dark);
   background:
-    radial-gradient(circle closest-side, var(--yellow) 90%, transparent) center top 0.12em / 1.1em 0.4em round no-repeat,
-    radial-gradient(circle closest-side, var(--yellow) 90%, transparent) center bottom 0.12em / 1.1em 0.4em round no-repeat,
+    url("/bulbs.svg") center top 6px / auto var(--bulb-row) round no-repeat,
+    url("/bulbs.svg") center bottom 6px / auto var(--bulb-row) round no-repeat,
     var(--pink);
-  border: 4px solid var(--yellow);
+  border: 5px solid var(--yellow);
   border-radius: 14px;
 }
 
@@ -79,7 +80,8 @@ h2 {
 button,
 input {
   font: inherit;
-  padding: 0.75rem 1.25rem;
+  font-size: 1.25rem;
+  padding: 0.8rem 1.6rem;
   border-radius: 12px;
 }
 
@@ -93,11 +95,19 @@ input {
 
 button {
   border: 3px solid var(--dark);
-  outline: 3px solid var(--yellow);
-  outline-offset: -1px;
   background: var(--yellow);
   color: var(--dark);
   cursor: pointer;
+}
+
+.pink {
+  background: var(--pink);
+}
+
+.outline {
+  border-color: var(--cyan);
+  background: var(--dark);
+  color: var(--cyan);
 }
 
 button:disabled {
@@ -107,6 +117,26 @@ button:disabled {
 
 .error {
   color: #ff8a93;
+}
+
+main > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+main > header p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.number {
+  margin: 1rem 0 0;
+  color: var(--cyan);
+}
+
+#question {
+  margin: 0 0 1rem;
 }
 
 .countdown {
@@ -144,13 +174,18 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 0.6em;
-  padding: 0.35em 0.8em 0.35em 0.4em;
+  padding: 0.3em 0.8em 0.3em 0.4em;
+  font-size: 1.3rem;
   text-align: left;
   color: #fff;
   background: var(--purple);
   border: 3px solid var(--line);
   border-radius: 12px;
-  outline: none;
+}
+
+/* The push button alone shows that a question has closed. */
+.choices button:disabled {
+  opacity: 1;
 }
 
 .choices .text {
@@ -158,23 +193,89 @@ button:disabled {
   min-width: 0;
 }
 
+.choices .place {
+  font-size: 1.4em;
+}
+
+.choices .my-place {
+  font-size: 0.75em;
+}
+
 /* The lettered push button of a choice, in the same colour on the screen and on phones. */
 .push {
+  --cap: var(--face);
+  --base: var(--side);
+  --letter: var(--ink, #fff);
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 1.9em;
-  height: 1.9em;
-  font-size: 1.1em;
+  /* On a short phone the buttons shrink, so all four choices stay in view. */
+  width: clamp(48px, 8.3dvh, 70px);
+  line-height: 0;
+}
+
+.push .rays {
+  display: none;
+  fill: var(--line);
+}
+
+.push .ring {
+  fill: var(--crt);
+  stroke: var(--base);
+  stroke-width: 2;
+}
+
+.push .base {
+  fill: var(--base);
+}
+
+.push .cap circle {
+  fill: var(--cap);
+}
+
+.push .cap path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.push .cap text {
+  fill: var(--letter);
+  font-size: 36px;
   font-weight: 800;
-  line-height: 1;
-  color: #fff;
-  background: radial-gradient(ellipse 30% 16% at 38% 24%, rgb(255 255 255 / 0.75) 95%, transparent) var(--face);
-  border: 0.16em solid #0c0618;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 -0.2em 0 var(--side),
-    0 0 0 2px var(--line);
+}
+
+.choices button:enabled:active .cap {
+  transform: translateY(7px);
+}
+
+/* Grey once the question closes, except the choices that stay lit. */
+.choices:is(.closed, .revealed) .push {
+  --cap: #a9a6b5;
+  --base: #7d7a8a;
+  --letter: #3d3a4a;
+}
+
+.choices .selected .push,
+.choices .correct .push {
+  --cap: var(--line);
+  --base: var(--side);
+  --letter: var(--side);
+}
+
+.choices .selected .rays,
+.choices .correct .rays {
+  display: inline;
+}
+
+/* A wrong answer goes out when the correct one is revealed. */
+.choices.revealed .selected:not(.correct) .push {
+  --cap: #a9a6b5;
+  --base: #7d7a8a;
+  --letter: #3d3a4a;
+}
+
+.choices.revealed .selected:not(.correct) .rays {
+  display: none;
 }
 
 .color-0 {
@@ -193,16 +294,13 @@ button:disabled {
   --face: #ffc72c;
   --side: #a87400;
   --line: #fff0a8;
+  --ink: #23305a;
 }
 
 .color-3 {
   --face: #1e7f4f;
   --side: #0f4d2e;
   --line: #8be0b0;
-}
-
-.color-2 .push {
-  color: var(--dark);
 }
 
 /* Set apart from the choices, so a tap meant for the last one does not submit. */
@@ -217,14 +315,29 @@ button:disabled {
   outline: 4px solid var(--line);
 }
 
-.choices .selected,
-.choices .correct {
-  opacity: 1;
+/* The light rays need the dark colour on yellow. */
+.choices .correct .rays {
+  fill: var(--side);
 }
 
 .choices .correct {
   color: var(--dark);
   background: var(--yellow);
+}
+
+.choices ~ .status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.coins::before,
+.coins::after {
+  content: url("/coin.svg");
+  width: 2rem;
+  line-height: 0;
 }
 
 .actions {
@@ -240,9 +353,37 @@ button:disabled {
 .danger {
   margin-top: 2rem;
   border-color: #ff8a93;
-  outline: none;
   background: transparent;
   color: #ff8a93;
+}
+
+/* Phone browsers' toolbars leave about 660px: tighten up, so the choices and the result below them stay in view. */
+@media (max-height: 740px) {
+  body:not(.screen) .marquee {
+    margin-bottom: 0.5rem;
+    padding: 0.3rem 0;
+    background: var(--pink);
+  }
+
+  body:not(.screen) .number {
+    margin-top: 0.25rem;
+  }
+
+  body:not(.screen) #question {
+    margin-bottom: 0.6rem;
+  }
+
+  body:not(.screen) .choices {
+    gap: 0.5rem;
+  }
+
+  body:not(.screen) .choices > * {
+    padding-block: 0.1em;
+  }
+
+  body:not(.screen) :is(.status, .submit) {
+    margin-block: 0.75rem 0;
+  }
 }
 
 /* Front screen: fills a projector of any resolution without scrolling, so every size follows the viewport. */
@@ -260,9 +401,10 @@ button:disabled {
 .screen .marquee {
   grid-column: 1 / -1;
   justify-self: center;
-  width: 65%;
+  --bulb-row: 2.5vh;
+  width: 70%;
   margin: 0;
-  font-size: 1.6em;
+  font-size: 1.3em;
 }
 
 .screen .crt {
@@ -280,8 +422,12 @@ button:disabled {
   align-items: center;
 }
 
+.screen .number {
+  margin: 0;
+}
+
 .screen .countdown {
-  height: 2.5em;
+  height: 3em;
 }
 
 /* Keeps its place, so the header stays put when a question closes. */
@@ -300,7 +446,7 @@ button:disabled {
 
 .screen h1 {
   margin: 0.2em 0 0.4em;
-  font-size: 1.7em;
+  font-size: 1.9em;
 }
 
 .screen .lobby {
@@ -365,6 +511,18 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 0.6em;
+}
+
+.screen .choices > li {
+  font-size: 1em;
+}
+
+.screen .push {
+  width: 2.35em;
+}
+
+.screen .question-body > img:not([hidden]) + .choices .push {
+  width: 2em;
 }
 
 /* Image choices stand side by side, under the question's own image if it has one. */

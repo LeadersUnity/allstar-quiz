@@ -7,9 +7,24 @@ const letter = (i) => String.fromCharCode(65 + i);
 // "A. text", or just "A" for a choice that is only an image.
 export const choiceLabel = (choice, i) => [letter(i), choice.text].filter(Boolean).join(". ");
 
+const RAYS = Array.from({ length: 12 }, (_, i) => `<rect x="58" y="1" width="4" height="9" rx="2" transform="rotate(${i * 30} 60 60)"/>`);
+
+// A dome push button. The stylesheet colours it, and presses, lights or greys it.
+const pushButton = (i) => `
+  <svg viewBox="0 0 120 120" role="img" aria-label="${letter(i)}">
+    <g class="rays">${RAYS.join("")}</g>
+    <circle class="ring" cx="60" cy="60" r="45"/>
+    <circle class="base" cx="60" cy="64" r="35"/>
+    <g class="cap">
+      <circle cx="60" cy="56" r="35"/>
+      <path d="M36 46a28 28 0 0 1 34-15"/>
+      <text x="60" y="69" text-anchor="middle">${letter(i)}</text>
+    </g>
+  </svg>`;
+
 // The same as a push button and a text, inside an element with choiceColor(i) as its class.
 export const choiceParts = (choice, i) => [
-  h("span", { className: "push", textContent: letter(i) }),
+  h("span", { className: "push", innerHTML: pushButton(i) }),
   h("span", { className: "text", textContent: choice.text }),
 ];
 

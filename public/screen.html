@@ -12,7 +12,7 @@
     <p class="marquee">モールスター感謝祭</p>
     <div class="crt">
       <header>
-        <span id="progress-label"></span>
+        <span id="progress-label" class="number"></span>
         <span id="counts"></span>
         <span id="countdown" class="countdown"></span>
       </header>
@@ -93,6 +93,7 @@
         const order = q?.ordering ? state.answer : null;
         const max = Math.max(1, ...(state.tally ?? []));
         $("question-body").classList.toggle("image-choices", choices.some((c) => c.image));
+        $("choices").className = `choices ${state.phase}`;
         $("choices").replaceChildren(
           ...(order ?? [...choices.keys()]).map((i, place) => {
             const count = state.tally?.[i];

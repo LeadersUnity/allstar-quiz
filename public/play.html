@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <p class="marquee">モールスター感謝祭</p>
     <div class="crt">
+      <p class="marquee">モールスター感謝祭</p>
       <form id="join" hidden>
         <img class="logo" src="/logo.svg" alt="Xmas Camp 2026" />
         <h1>参加登録</h1>
@@ -21,12 +21,15 @@
         <p id="join-error" class="error"></p>
       </form>
       <main id="game" hidden>
-        <p id="me"></p>
-        <p id="status" class="status"></p>
-        <p id="countdown" class="countdown"></p>
+        <header>
+          <p id="me"></p>
+          <p id="countdown" class="countdown"></p>
+        </header>
+        <p id="number" class="number"></p>
         <h2 id="question"></h2>
         <div id="choices" class="choices"></div>
-        <button id="submit-order" class="submit" hidden>この順番で回答する</button>
+        <button id="submit-order" class="submit" hidden></button>
+        <p id="status" class="status"></p>
         <p id="error" class="error"></p>
       </main>
     </div>
@@ -84,7 +87,7 @@
             return "開始までお待ちください";
           case "open":
             if (me.choice !== null) return `回答しました${time}`;
-            return state.question.ordering ? "正しい順番にタップしてください" : "回答してください";
+            return state.question.ordering ? "" : "回答してください";
           case "closed":
             return `締め切りました${time}`;
           case "revealed":
@@ -93,15 +96,20 @@
       }
 
       function render() {
-        $("me").textContent = `${me.name}（ID ${me.id}）${me.score}点${me.rank ? ` / ${me.rank}位` : ""}`;
+        $("me").textContent = `${me.name}（ID ${me.id}）\n${me.score}点${me.rank ? ` / ${me.rank}位` : ""}`;
         $("status").textContent = statusText();
+        $("status").classList.toggle("coins", me.choice !== null && me.correct !== false);
         startCountdown($("countdown"), deadline);
         const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
-        $("question").textContent = q ? `Q${state.index + 1}. ${q.text}` : "";
+        $("number").textContent = q ? `第${state.index + 1}問` : "";
+        $("question").textContent = q?.text ?? "";
         const canAnswer = state.phase === "open" && me.choice === null;
+        $("choices").className = `choices ${state.phase}`;
         $("choices").replaceChildren(...(q?.ordering ? orderButtons(q, canAnswer) : choiceButtons(q, canAnswer)));
         $("submit-order").hidden = !(q?.ordering && canAnswer);
-        $("submit-order").disabled = picked.length !== q?.choices.length;
+        const complete = picked.length === q?.choices.length;
+        $("submit-order").disabled = !complete;
+        $("submit-order").textContent = complete ? "この順番で回答する" : "順番にタップしてください";
       }
 
       function choiceButtons(q, canAnswer) {
@@ -127,7 +135,7 @@
             { className: `${choiceColor(i)} ${highlight || ""}`, disabled: !canAnswer, onclick: () => togglePick(i) },
             state.answer ? h("span", { textContent: `${place + 1}番目` }) : null,
             ...choiceParts(q.choices[i], i),
-            myPlace < 0 ? null : h("span", { textContent: state.answer ? `回答: ${myPlace + 1}番目` : myPlace + 1 }),
+            myPlace < 0 ? null : h("span", { className: state.answer ? "my-place" : "place", textContent: state.answer ? `回答: ${myPlace + 1}番目` : myPlace + 1 }),
           );
         });
       }
