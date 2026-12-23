@@ -39,6 +39,7 @@ ADMIN_TOKEN=$(openssl rand -hex 16) npm start
 ```json
 [
   { "text": "Perl の作者は？", "choices": ["Larry Wall", "Guido van Rossum"], "answer": 0, "timeLimitSec": 20 },
+  { "text": "登場が早い順に並び替えると？", "choices": ["Ruby", "C", "Perl"], "answer": [1, 2, 0], "timeLimitSec": 30 },
   {
     "text": "この動物は？",
     "image": "images/question.jpg",
@@ -49,7 +50,7 @@ ADMIN_TOKEN=$(openssl rand -hex 16) npm start
 ]
 ```
 
-- `answer` は 0 始まりの選択肢番号。
+- `answer` は 0 始まりの選択肢番号。すべての選択肢番号を正しい順に並べた配列にすると並び替え問題になる。参加者は選択肢を順にタップして送信し、すべての順番が合っていれば正解。
 - `image` は問題ファイルから見た画像のパス。問題にも選択肢にも付けられ、選択肢は `text` を省いて画像だけにできる。画像はスクリーンにだけ表示し、参加者の画面には記号（A, B, …）と `text` だけを出す。
 - 画像は JPEG / PNG / GIF / WebP / SVG。出題してから読み込むので、1 枚あたり数百 KB までに縮小しておく。
 

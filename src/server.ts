@@ -92,7 +92,7 @@ export function createQuizServer({ quiz, adminToken, publicDir, images, onChange
     if (progressTimer) return;
     progressTimer = setTimeout(() => {
       progressTimer = undefined;
-      const progress = frame("progress", { players: quiz.players.size, answered: quiz.answeredCount() });
+      const progress = frame("progress", { players: quiz.players.size, answered: quiz.answered });
       hub.broadcast(progress, (c) => c.token === null);
     }, PROGRESS_INTERVAL_MS);
   }
@@ -172,7 +172,7 @@ export function createQuizServer({ quiz, adminToken, publicDir, images, onChange
         const { token, index, choice } = await readJson(req);
         const player = quiz.players.get(String(token));
         if (!player) return json(res, 401, { error: "unknown player" });
-        const answer = quiz.answer(player, Number(index), Number(choice), now());
+        const answer = quiz.answer(player, Number(index), choice, now());
         scheduleProgress();
         return json(res, 200, answer);
       }

@@ -59,9 +59,10 @@
         $("ranking-button").textContent = state.ranking === null ? "ランキング表示" : "ランキングを閉じる";
         for (const b of document.querySelectorAll("[data-action]")) b.disabled = !enabled[b.dataset.action]();
         $("questions").replaceChildren(
-          ...questions.map((q, i) =>
-            h("li", { className: i === state.index ? "current" : "" }, `${q.text}（正解: ${choiceLabel(q.choices[q.answer], q.answer)}）`),
-          ),
+          ...questions.map((q, i) => {
+            const answer = [q.answer].flat().map((c) => choiceLabel(q.choices[c], c));
+            return h("li", { className: i === state.index ? "current" : "" }, `${q.text}（正解: ${answer.join(" → ")}）`);
+          }),
         );
       }
 

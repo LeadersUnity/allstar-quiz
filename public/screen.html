@@ -53,9 +53,14 @@
       $("join-qr").innerHTML = qrSvg;
       $("corner-qr").innerHTML = qrSvg;
 
+      // A multiple-choice question shows this on the bar of its correct choice.
+      function correctPlayers() {
+        return state.question?.ordering && state.correctPlayers !== null ? `（正解 ${state.correctPlayers}人）` : "";
+      }
+
       function renderCounts(players, answered) {
         $("counts").textContent =
-          state.phase === "lobby" ? `参加者 ${players}人` : `回答 ${answered} / ${players}人`;
+          state.phase === "lobby" ? `参加者 ${players}人` : `回答 ${answered} / ${players}人${correctPlayers()}`;
       }
 
       function render() {
@@ -74,16 +79,19 @@
         $("question-image").hidden = !q?.image;
         if (q?.image) $("question-image").src = q.image;
         const choices = q?.choices ?? [];
+        // Once revealed, the choices of an ordering question line up in the correct order.
+        const order = q?.ordering ? state.answer : null;
         const max = Math.max(1, ...(state.tally ?? []));
         $("question-body").classList.toggle("image-choices", choices.some((c) => c.image));
         $("choices").replaceChildren(
-          ...choices.map((choice, i) => {
+          ...(order ?? [...choices.keys()]).map((i, place) => {
             const count = state.tally?.[i];
+            const text = choiceLabel(choices[i], i);
             return h(
               "li",
-              { className: i === state.answer ? "correct" : "" },
-              choice.image ? h("img", { src: choice.image, alt: "" }) : null,
-              h("span", { textContent: choiceLabel(choice, i) }),
+              { className: order || i === state.answer ? "correct" : "" },
+              choices[i].image ? h("img", { src: choices[i].image, alt: "" }) : null,
+              h("span", { textContent: order ? `${place + 1}番目: ${text}` : text }),
               count === undefined
                 ? null
                 : h("span", { className: "bar", style: `--ratio: ${count / max}`, textContent: `${count}人` }),

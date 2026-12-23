@@ -1,5 +1,5 @@
 // Simulates a full room: every player holds an event stream, then all answer the same question at once.
-// It resets the quiz first, so never point it at a running event.
+// It resets the quiz first, so never point it at a running event. The first question must not be an ordering one.
 //
 //   ADMIN_TOKEN=... [BASE_URL=http://localhost:3000] [PLAYERS=300] node scripts/loadtest.ts
 

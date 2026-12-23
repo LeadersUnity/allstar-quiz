@@ -24,6 +24,7 @@
       <p id="countdown" class="countdown"></p>
       <h2 id="question"></h2>
       <div id="choices" class="choices"></div>
+      <button id="submit-order" class="submit" hidden>この順番で回答する</button>
       <p id="error" class="error"></p>
     </main>
     <script type="module">
@@ -36,6 +37,8 @@
       let state = null;
       let deadline = null;
       let me = null;
+      // Choices tapped so far for the open ordering question, in order.
+      let picked = [];
       let conn = null;
 
       function showJoin() {
@@ -59,6 +62,7 @@
         conn = connect(`/api/events?token=${encodeURIComponent(token)}`, {
           // The server always follows "state" with "me", so render once both are current.
           state: (s) => {
+            if (s.index !== state?.index) picked = [];
             state = s;
             deadline = localDeadline(s);
           },
@@ -76,7 +80,8 @@
           case "lobby":
             return "開始までお待ちください";
           case "open":
-            return me.choice === null ? "回答してください" : `回答しました${time}`;
+            if (me.choice !== null) return `回答しました${time}`;
+            return state.question.ordering ? "正しい順番にタップしてください" : "回答してください";
           case "closed":
             return `締め切りました${time}`;
           case "revealed":
@@ -91,21 +96,47 @@
         const q = ["open", "closed", "revealed"].includes(state.phase) ? state.question : null;
         $("question").textContent = q ? `Q${state.index + 1}. ${q.text}` : "";
         const canAnswer = state.phase === "open" && me.choice === null;
-        $("choices").replaceChildren(
-          ...(q?.choices ?? []).map((choice, i) => {
-            const classes = [i === me.choice && "selected", i === state.answer && "correct"];
-            return h("button", {
-              textContent: choiceLabel(choice, i),
-              className: classes.filter(Boolean).join(" "),
-              disabled: !canAnswer,
-              onclick: () => answer(i),
-            });
-          }),
-        );
+        $("choices").replaceChildren(...(q?.ordering ? orderButtons(q, canAnswer) : choiceButtons(q, canAnswer)));
+        $("submit-order").hidden = !(q?.ordering && canAnswer);
+        $("submit-order").disabled = picked.length !== q?.choices.length;
+      }
+
+      function choiceButtons(q, canAnswer) {
+        return (q?.choices ?? []).map((choice, i) => {
+          const classes = [i === me.choice && "selected", i === state.answer && "correct"];
+          return h("button", {
+            textContent: choiceLabel(choice, i),
+            className: classes.filter(Boolean).join(" "),
+            disabled: !canAnswer,
+            onclick: () => answer(i),
+          });
+        });
+      }
+
+      // Once revealed, the choices line up in the correct order, each with the place the player gave it.
+      function orderButtons(q, canAnswer) {
+        const mine = me.choice ?? (canAnswer ? picked : []);
+        const shown = state.answer ?? [...q.choices.keys()];
+        return shown.map((i, place) => {
+          const myPlace = mine.indexOf(i);
+          const classes = [myPlace >= 0 && "selected", state.answer && myPlace === place && "correct"];
+          const text = choiceLabel(q.choices[i], i);
+          return h(
+            "button",
+            { className: classes.filter(Boolean).join(" "), disabled: !canAnswer, onclick: () => togglePick(i) },
+            h("span", { textContent: state.answer ? `${place + 1}番目: ${text}` : text }),
+            myPlace < 0 ? null : h("span", { textContent: state.answer ? `回答: ${myPlace + 1}番目` : myPlace + 1 }),
+          );
+        });
+      }
+
+      function togglePick(i) {
+        picked = picked.includes(i) ? picked.filter((p) => p !== i) : [...picked, i];
+        render();
       }
 
       async function answer(choice) {
-        for (const b of $("choices").children) b.disabled = true;
+        for (const b of [...$("choices").children, $("submit-order")]) b.disabled = true;
         $("error").textContent = "";
         try {
           const res = await post("/api/answer", { token, index: state.index, choice });
@@ -115,6 +146,8 @@
         }
         render();
       }
+
+      $("submit-order").onclick = () => answer(picked);
 
       $("join").onsubmit = async (e) => {
         e.preventDefault();

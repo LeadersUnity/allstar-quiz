@@ -91,10 +91,20 @@ button:disabled {
 }
 
 .choices button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
   text-align: left;
   padding: 1rem;
   border-color: var(--line);
   background: rgb(255 255 255 / 0.08);
+}
+
+/* Set apart from the choices, so a tap meant for the last one does not submit. */
+.submit {
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 1rem;
 }
 
 .selected {

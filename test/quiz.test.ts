@@ -6,6 +6,7 @@ const questions = parseQuestions([
   { text: "Q1", choices: ["a", "b"], answer: 0, timeLimitSec: 10 },
   { text: "Q2", choices: ["a", "b"], answer: 1, timeLimitSec: 10 },
 ]);
+const ordering = parseQuestions([{ text: "Q1", choices: ["a", "b", "c"], answer: [2, 0, 1], timeLimitSec: 10 }]);
 
 test("a player answers each question once, and only while it is open", () => {
   const quiz = new Quiz(questions);
@@ -99,8 +100,50 @@ test("a snapshot restored from JSON keeps players, answers and the tally", () =>
   assert.throws(() => restored.answer(restored.players.get(p.token)!, 0, 0, 0), /already answered/);
 });
 
-test("parseQuestions rejects an answer outside the choices", () => {
-  assert.throws(() => parseQuestions([{ ...questions[0], answer: 2 }]), /invalid question #1/);
+test("an ordering question takes only a complete order, and only the exact one is correct", () => {
+  const quiz = new Quiz(ordering);
+  const [right, wrong] = ["right", "wrong"].map((n) => quiz.join(n));
+  quiz.open(0);
+  for (const choice of [2, [2, 0], [2, 0, 0], [2, 0, 3]]) {
+    assert.throws(() => quiz.answer(right, 0, choice, 0), /invalid choice/);
+  }
+  quiz.answer(right, 0, [2, 0, 1], 0);
+  quiz.answer(wrong, 0, [0, 2, 1], 0);
+  quiz.close();
+  quiz.reveal();
+  assert.deepEqual([right, wrong].map((p) => quiz.playerState(p, undefined).correct), [true, false]);
+  assert.deepEqual(quiz.standings().map((s) => [s.name, s.score]), [["right", 1], ["wrong", 0]]);
+});
+
+test("public state tells an ordering question apart, and gives its result only once revealed", () => {
+  const quiz = new Quiz(ordering);
+  quiz.open(0);
+  quiz.answer(quiz.join("p"), 0, [2, 0, 1], 0);
+  quiz.close();
+  const result = () => {
+    const { question, answered, tally, answer, correctPlayers } = quiz.publicState(0);
+    return [question?.ordering, answered, tally, answer, correctPlayers];
+  };
+  assert.deepEqual(result(), [true, 1, null, null, null]);
+  quiz.reveal();
+  assert.deepEqual(result(), [true, 1, null, [2, 0, 1], 1]);
+});
+
+test("a snapshot restored from JSON keeps the order a player gave", () => {
+  const quiz = new Quiz(ordering);
+  const p = quiz.join("p");
+  quiz.open(0);
+  quiz.answer(p, 0, [2, 0, 1], 0);
+  const restored = new Quiz(ordering);
+  restored.restore(JSON.parse(JSON.stringify(quiz.snapshot())));
+  assert.equal(restored.answered, 1);
+  assert.deepEqual(restored.playerState(restored.players.get(p.token)!, undefined).choice, [2, 0, 1]);
+});
+
+test("parseQuestions rejects an answer outside the choices or not covering them all", () => {
+  for (const answer of [2, [0], [0, 0], [0, 2]]) {
+    assert.throws(() => parseQuestions([{ ...questions[0], answer }]), /invalid question #1/);
+  }
 });
 
 test("parseQuestions takes a choice as a text, an image or both, but not neither", () => {

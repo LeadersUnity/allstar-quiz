@@ -10,5 +10,11 @@
     "choices": ["@", "%", "$", "&"],
     "answer": 2,
     "timeLimitSec": 15
+  },
+  {
+    "text": "プログラミング言語を登場が早い順に並び替えると？",
+    "choices": ["Ruby", "C", "Go", "Perl"],
+    "answer": [1, 3, 0, 2],
+    "timeLimitSec": 30
   }
 ]

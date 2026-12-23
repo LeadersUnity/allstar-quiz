@@ -1,18 +1,22 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 export type Choice = { text: string; image: string | null };
+
+// The index of one choice or, for an ordering question, the indexes of all choices in order.
+export type Selection = number | number[];
 
 export type Question = {
   text: string;
   image: string | null;
   choices: Choice[];
-  answer: number;
+  answer: Selection;
   timeLimitSec: number;
 };
 
 export type Phase = "lobby" | "open" | "closed" | "revealed";
 
-export type Answer = { choice: number; ms: number };
+export type Answer = { choice: Selection; ms: number };
 
 export type Player = {
   id: number;
@@ -43,6 +47,23 @@ export class QuizError extends Error {
 const MAX_NAME_LENGTH = 20;
 const RANKING_SIZE = 10;
 
+function isIndex(value: unknown, length: number): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) < length;
+}
+
+function isOrder(value: unknown, length: number): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length === length &&
+    new Set(value).size === length &&
+    value.every((i) => isIndex(i, length))
+  );
+}
+
+const isOrdering = (q: Question) => Array.isArray(q.answer);
+
+const isCorrect = (q: Question, answer: Answer | undefined) => isDeepStrictEqual(answer?.choice, q.answer);
+
 // A choice is written as its text alone, or as an object with an image, a text or both.
 function parseChoice(c: any): Choice {
   return typeof c === "string" ? { text: c, image: null } : { text: c?.text ?? "", image: c?.image ?? null };
@@ -60,9 +81,7 @@ export function parseQuestions(data: unknown): Question[] {
       isImage(image) &&
       choices.length >= 2 &&
       choices.every((c) => typeof c.text === "string" && isImage(c.image) && (c.text || c.image)) &&
-      Number.isInteger(q.answer) &&
-      q.answer >= 0 &&
-      q.answer < choices.length &&
+      (isIndex(q.answer, choices.length) || isOrder(q.answer, choices.length)) &&
       typeof q.timeLimitSec === "number" &&
       q.timeLimitSec > 0;
     if (!valid) throw new Error(`invalid question #${i + 1}`);
@@ -79,7 +98,9 @@ export class Quiz {
   openedAt = 0;
   closesAt = 0;
   readonly players = new Map<string, Player>();
-  // Per-choice answer counts for the current question, kept incrementally so progress is O(1).
+  // Answer counts for the current question, kept incrementally so progress is O(1).
+  answered = 0;
+  // Per choice; stays at zero for an ordering question, whose answers are not single choices.
   tally: number[] = [];
 
   constructor(questions: Question[]) {
@@ -109,7 +130,7 @@ export class Quiz {
     this.rankingShown = false;
     this.openedAt = now;
     this.closesAt = now + next.timeLimitSec * 1000;
-    this.tally = next.choices.map(() => 0);
+    this.clearCounts();
   }
 
   close(): void {
@@ -127,22 +148,28 @@ export class Quiz {
     this.rankingShown = !this.rankingShown;
   }
 
-  answer(player: Player, index: number, choice: number, now: number): Answer {
-    if (this.phase !== "open" || index !== this.index || now > this.closesAt) {
+  answer(player: Player, index: number, choice: unknown, now: number): Answer {
+    const q = this.current();
+    if (!q || this.phase !== "open" || index !== this.index || now > this.closesAt) {
       throw new QuizError(409, "question is not open");
     }
-    if (!Number.isInteger(choice) || choice < 0 || choice >= this.tally.length) {
-      throw new QuizError(400, "invalid choice");
-    }
+    const valid = isOrdering(q) ? isOrder(choice, q.choices.length) : isIndex(choice, q.choices.length);
+    if (!valid) throw new QuizError(400, "invalid choice");
     if (player.answers[index]) throw new QuizError(409, "already answered");
-    const answer = { choice, ms: now - this.openedAt };
+    const answer = { choice: choice as Selection, ms: now - this.openedAt };
     player.answers[index] = answer;
-    this.tally[choice]++;
+    this.count(answer);
     return answer;
   }
 
-  answeredCount(): number {
-    return this.tally.reduce((sum, n) => sum + n, 0);
+  private clearCounts(): void {
+    this.answered = 0;
+    this.tally = (this.current()?.choices ?? []).map(() => 0);
+  }
+
+  private count(answer: Answer): void {
+    this.answered++;
+    if (typeof answer.choice === "number") this.tally[answer.choice]++;
   }
 
   // Score is the number of correct answers; ties are broken by the total time of those answers.
@@ -153,7 +180,7 @@ export class Quiz {
       let score = 0;
       let timeMs = 0;
       for (const [i, a] of Object.entries(p.answers)) {
-        if (Number(i) < scored && this.questions[Number(i)].answer === a.choice) {
+        if (Number(i) < scored && isCorrect(this.questions[Number(i)], a)) {
           score++;
           timeMs += a.ms;
         }
@@ -171,17 +198,19 @@ export class Quiz {
   // What every client may see. The correct answer and the tally stay hidden until their phase.
   publicState(now: number) {
     const q = this.current();
+    const revealed = this.phase === "revealed";
     return {
       phase: this.phase,
       index: this.index,
       total: this.questions.length,
-      question: q ? { text: q.text, image: q.image, choices: q.choices } : null,
+      question: q ? { text: q.text, image: q.image, choices: q.choices, ordering: isOrdering(q) } : null,
       serverNow: now,
       closesAt: this.phase === "open" ? this.closesAt : null,
-      tally: this.phase === "closed" || this.phase === "revealed" ? this.tally : null,
-      answer: this.phase === "revealed" ? q?.answer : null,
+      tally: q && !isOrdering(q) && (this.phase === "closed" || revealed) ? this.tally : null,
+      answer: q && revealed ? q.answer : null,
+      correctPlayers: q && revealed ? [...this.players.values()].filter((p) => isCorrect(q, p.answers[this.index])).length : null,
       players: this.players.size,
-      answered: this.answeredCount(),
+      answered: this.answered,
       ranking: this.rankingShown ? this.standings().slice(0, RANKING_SIZE) : null,
     };
   }
@@ -195,7 +224,7 @@ export class Quiz {
       name: player.name,
       choice: answer?.choice ?? null,
       ms: answer?.ms ?? null,
-      correct: this.phase === "revealed" && q ? answer?.choice === q.answer : null,
+      correct: this.phase === "revealed" && q ? isCorrect(q, answer) : null,
       score: standing?.score ?? 0,
       rank: standing?.rank ?? null,
     };
@@ -220,10 +249,10 @@ export class Quiz {
     this.closesAt = s.closesAt;
     this.players.clear();
     for (const p of s.players) this.players.set(p.token, p);
-    this.tally = (this.current()?.choices ?? []).map(() => 0);
+    this.clearCounts();
     for (const p of s.players) {
       const a = p.answers[this.index];
-      if (a) this.tally[a.choice]++;
+      if (a) this.count(a);
     }
   }
 
