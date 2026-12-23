@@ -3,34 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>クイズ 司会</title>
+    <title>モールスター感謝祭 司会</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Shippori+Mincho:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@700;800&display=swap" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <form id="login" hidden>
-      <h1>司会ログイン</h1>
-      <input name="token" type="password" required placeholder="ADMIN_TOKEN" />
-      <button>ログイン</button>
-      <p id="login-error" class="error"></p>
-    </form>
-    <main id="console" hidden>
-      <p id="status" class="status"></p>
-      <p id="counts"></p>
-      <p id="countdown" class="countdown"></p>
-      <div class="actions">
-        <button data-action="next">次の問題を出題</button>
-        <button data-action="close">締め切る</button>
-        <button data-action="reveal">正解発表</button>
-        <button data-action="ranking" id="ranking-button">ランキング表示</button>
-      </div>
-      <p id="error" class="error"></p>
-      <h2>問題一覧</h2>
-      <ol id="questions"></ol>
-      <button data-action="reset" class="danger">リセット（参加者と回答をすべて消去）</button>
-    </main>
+    <div class="crt">
+      <form id="login" hidden>
+        <h1>司会ログイン</h1>
+        <input name="token" type="password" required placeholder="ADMIN_TOKEN" />
+        <button>ログイン</button>
+        <p id="login-error" class="error"></p>
+      </form>
+      <main id="console" hidden>
+        <p id="status" class="status"></p>
+        <p id="counts"></p>
+        <p id="countdown" class="countdown"></p>
+        <div class="actions">
+          <button data-action="next">次の問題を出題</button>
+          <button data-action="close">締め切る</button>
+          <button data-action="reveal">正解発表</button>
+          <button data-action="ranking" id="ranking-button">ランキング表示</button>
+        </div>
+        <p id="error" class="error"></p>
+        <h2>問題一覧</h2>
+        <ol id="questions"></ol>
+        <button data-action="reset" class="danger">リセット（参加者と回答をすべて消去）</button>
+      </main>
+    </div>
     <script type="module">
       import { $, choiceLabel, connect, h, localDeadline, phaseLabels, post, startCountdown } from "/common.js";
 

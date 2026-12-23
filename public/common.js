@@ -2,8 +2,19 @@
 
 export const $ = (id) => document.getElementById(id);
 
+const letter = (i) => String.fromCharCode(65 + i);
+
 // "A. text", or just "A" for a choice that is only an image.
-export const choiceLabel = (choice, i) => [String.fromCharCode(65 + i), choice.text].filter(Boolean).join(". ");
+export const choiceLabel = (choice, i) => [letter(i), choice.text].filter(Boolean).join(". ");
+
+// The same as a push button and a text, inside an element with choiceColor(i) as its class.
+export const choiceParts = (choice, i) => [
+  h("span", { className: "push", textContent: letter(i) }),
+  h("span", { className: "text", textContent: choice.text }),
+];
+
+// The stylesheet has four colours; further choices start over.
+export const choiceColor = (i) => `color-${i % 4}`;
 
 // Builds an element. Text is always set as textContent, so user-supplied names cannot inject HTML.
 export function h(tag, props = {}, ...children) {
@@ -46,6 +57,26 @@ export function localDeadline(state) {
   return state.closesAt === null ? null : state.closesAt - state.serverNow + Date.now();
 }
 
+// The seven segments of a digit, and which of them light up for 0 to 9.
+const SEGMENTS = {
+  a: "M8 4h24l-5 6h-14z",
+  b: "M36 7v27l-6-4v-17z",
+  c: "M36 38v27l-6-6v-17z",
+  d: "M8 68h24l-5-6h-14z",
+  e: "M4 38v27l6-6v-17z",
+  f: "M4 7v27l6-4v-17z",
+  g: "M9 36l4-3h14l4 3l-4 3h-14z",
+};
+const LIT = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"];
+
+function digits(n) {
+  const glyphs = [...String(n)].map((digit, i) => {
+    const paths = Object.entries(SEGMENTS).map(([s, d]) => `<path${LIT[digit].includes(s) ? ' class="lit"' : ""} d="${d}"/>`);
+    return `<g transform="translate(${i * 46})">${paths.join("")}</g>`;
+  });
+  return `<svg viewBox="0 0 ${glyphs.length * 46 - 6} 72" role="img" aria-label="残り${n}秒">${glyphs.join("")}</svg>`;
+}
+
 // Counts down to a deadline from localDeadline().
 let countdownTimer;
 export function startCountdown(el, deadline) {
@@ -54,9 +85,11 @@ export function startCountdown(el, deadline) {
     el.textContent = "";
     return;
   }
+  let shown;
   const tick = () => {
     const sec = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    el.textContent = String(sec);
+    if (sec !== shown) el.innerHTML = digits(sec);
+    shown = sec;
     if (sec === 0) clearInterval(countdownTimer);
   };
   tick();

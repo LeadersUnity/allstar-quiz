@@ -3,32 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>クイズ</title>
-    <meta name="theme-color" content="#031134" />
+    <title>モールスター感謝祭</title>
+    <meta name="theme-color" content="#160b2e" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap&text=XmasCpQuiz%200123456789" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap&text=%E3%83%A2%E3%83%BC%E3%83%AB%E3%82%B9%E3%82%BF%E6%84%9F%E8%AC%9D%E7%A5%AD" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <p class="brand">Xmas Camp Quiz</p>
-    <form id="join" hidden>
-      <h1>参加登録</h1>
-      <input name="name" maxlength="20" required placeholder="ニックネーム" autocomplete="nickname" />
-      <button>参加する</button>
-      <p id="join-error" class="error"></p>
-    </form>
-    <main id="game" hidden>
-      <p id="me"></p>
-      <p id="status" class="status"></p>
-      <p id="countdown" class="countdown"></p>
-      <h2 id="question"></h2>
-      <div id="choices" class="choices"></div>
-      <button id="submit-order" class="submit" hidden>この順番で回答する</button>
-      <p id="error" class="error"></p>
-    </main>
+    <p class="marquee">モールスター感謝祭</p>
+    <div class="crt">
+      <form id="join" hidden>
+        <img class="logo" src="/logo.svg" alt="Xmas Camp 2026" />
+        <h1>参加登録</h1>
+        <input name="name" maxlength="20" required placeholder="ニックネーム" autocomplete="nickname" />
+        <button>参加する</button>
+        <p id="join-error" class="error"></p>
+      </form>
+      <main id="game" hidden>
+        <p id="me"></p>
+        <p id="status" class="status"></p>
+        <p id="countdown" class="countdown"></p>
+        <h2 id="question"></h2>
+        <div id="choices" class="choices"></div>
+        <button id="submit-order" class="submit" hidden>この順番で回答する</button>
+        <p id="error" class="error"></p>
+      </main>
+    </div>
     <script type="module">
-      import { $, choiceLabel, connect, h, localDeadline, post, seconds, startCountdown } from "/common.js";
+      import { $, choiceColor, choiceParts, connect, h, localDeadline, post, seconds, startCountdown } from "/common.js";
 
       const KEY = "quiz-token";
       // The token is kept in the URL as well as in storage: a QR code may open an in-app browser,
@@ -103,13 +106,12 @@
 
       function choiceButtons(q, canAnswer) {
         return (q?.choices ?? []).map((choice, i) => {
-          const classes = [i === me.choice && "selected", i === state.answer && "correct"];
-          return h("button", {
-            textContent: choiceLabel(choice, i),
-            className: classes.filter(Boolean).join(" "),
-            disabled: !canAnswer,
-            onclick: () => answer(i),
-          });
+          const classes = [choiceColor(i), i === me.choice && "selected", i === state.answer && "correct"];
+          return h(
+            "button",
+            { className: classes.filter(Boolean).join(" "), disabled: !canAnswer, onclick: () => answer(i) },
+            ...choiceParts(choice, i),
+          );
         });
       }
 
@@ -119,12 +121,12 @@
         const shown = state.answer ?? [...q.choices.keys()];
         return shown.map((i, place) => {
           const myPlace = mine.indexOf(i);
-          const classes = [myPlace >= 0 && "selected", state.answer && myPlace === place && "correct"];
-          const text = choiceLabel(q.choices[i], i);
+          const highlight = state.answer ? myPlace === place && "correct" : myPlace >= 0 && "selected";
           return h(
             "button",
-            { className: classes.filter(Boolean).join(" "), disabled: !canAnswer, onclick: () => togglePick(i) },
-            h("span", { textContent: state.answer ? `${place + 1}番目: ${text}` : text }),
+            { className: `${choiceColor(i)} ${highlight || ""}`, disabled: !canAnswer, onclick: () => togglePick(i) },
+            state.answer ? h("span", { textContent: `${place + 1}番目` }) : null,
+            ...choiceParts(q.choices[i], i),
             myPlace < 0 ? null : h("span", { textContent: state.answer ? `回答: ${myPlace + 1}番目` : myPlace + 1 }),
           );
         });

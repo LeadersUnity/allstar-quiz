@@ -1,15 +1,16 @@
-/* After the Christmas Camp 2026 site: a night sky, mincho type, and headings that glow from yellow to cyan. */
+/* A Heisei-era game centre at night: patterned carpet, a CRT screen, a bulb-lit sign and glowing push buttons. */
 :root {
-  --night: #031134;
-  --night-deep: #0a0707;
-  --glow: linear-gradient(90deg, #fffaa2, #65faff);
-  --gold: #c79b3f;
-  --wine: #5e0d0c;
-  --cyan: #65faff;
-  --line: rgb(255 255 255 / 0.35);
-  /* Shippori Mincho is loaded on the screen and admin pages only; phones fall back to their own mincho. */
-  --font-mincho: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif;
-  --font-display: "Playfair Display", var(--font-mincho);
+  --dark: #160b2e;
+  --crt: #0c0618;
+  --bezel: #2b2738;
+  --purple: #3a1b78;
+  --pink: #ff4fa3;
+  --cyan: #38e1ff;
+  --yellow: #ffe14a;
+  --digit: #ff3b4e;
+  /* M PLUS 1p is loaded on the screen and admin pages only; phones fall back to their own gothic. */
+  --font-gothic: "M PLUS 1p", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-sign: "Dela Gothic One", var(--font-gothic);
   color-scheme: dark;
 }
 
@@ -18,53 +19,84 @@
   display: none !important;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: var(--font-mincho);
-  letter-spacing: 0.05em;
-  line-height: 1.6;
+  font-family: var(--font-gothic);
+  font-weight: 700;
+  line-height: 1.5;
   color: #fff;
-  background: linear-gradient(var(--night), var(--night-deep)) fixed;
+  background: var(--dark) url("/carpet.svg") fixed;
   max-width: 40rem;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
-h2,
-.brand,
-.countdown {
-  width: fit-content;
-  background: var(--glow);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--yellow);
 }
 
-.brand {
-  margin: 0 auto 1rem;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
+.crt {
+  flex: 1;
+  padding: 1rem;
+  background: repeating-linear-gradient(rgb(255 255 255 / 0.045) 0 2px, transparent 2px 5px) var(--crt);
+  border: 4px solid var(--cyan);
+  border-radius: 22px;
+}
+
+/* A sign with a row of bulbs along its top and bottom edges. */
+.marquee {
+  margin: 0 0 1rem;
+  padding: 0.55em 0.5em;
+  font-family: var(--font-sign);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--dark);
+  background:
+    radial-gradient(circle closest-side, var(--yellow) 90%, transparent) center top 0.12em / 1.1em 0.4em round no-repeat,
+    radial-gradient(circle closest-side, var(--yellow) 90%, transparent) center bottom 0.12em / 1.1em 0.4em round no-repeat,
+    var(--pink);
+  border: 4px solid var(--yellow);
+  border-radius: 14px;
+}
+
+.logo {
+  display: block;
+  width: 100%;
 }
 
 button,
 input {
   font: inherit;
-  letter-spacing: inherit;
-  padding: 0.5rem 1rem;
-  border-radius: 10px;
+  padding: 0.75rem 1.25rem;
+  border-radius: 12px;
 }
 
 input {
-  border: 1px solid var(--gold);
+  width: 100%;
+  margin-bottom: 1rem;
+  border: 3px solid var(--cyan);
   background: #fff;
-  color: #111;
+  color: var(--dark);
 }
 
 button {
-  border: 1px solid var(--gold);
-  background: var(--wine);
-  color: #fff;
+  border: 3px solid var(--dark);
+  outline: 3px solid var(--yellow);
+  outline-offset: -1px;
+  background: var(--yellow);
+  color: var(--dark);
   cursor: pointer;
 }
 
@@ -74,30 +106,103 @@ button:disabled {
 }
 
 .error {
-  color: #ff8a80;
+  color: #ff8a93;
 }
 
 .countdown {
-  font-family: var(--font-display);
-  font-size: 2.5rem;
-  font-weight: 700;
+  width: fit-content;
+  height: 3.5rem;
+  padding: 0.4rem 0.6rem;
+  background: #1b060d;
+  border: 3px solid #5a5568;
+  border-radius: 8px;
+  line-height: 0;
+}
+
+.countdown:empty {
+  display: none;
+}
+
+.countdown svg {
+  height: 100%;
+  fill: #3b1020;
+}
+
+.countdown .lit {
+  fill: var(--digit);
 }
 
 .choices {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.choices button {
+.choices > * {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.35em 0.8em 0.35em 0.4em;
   text-align: left;
-  padding: 1rem;
-  border-color: var(--line);
-  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  background: var(--purple);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  outline: none;
+}
+
+.choices .text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The lettered push button of a choice, in the same colour on the screen and on phones. */
+.push {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  font-size: 1.1em;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: radial-gradient(ellipse 30% 16% at 38% 24%, rgb(255 255 255 / 0.75) 95%, transparent) var(--face);
+  border: 0.16em solid #0c0618;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -0.2em 0 var(--side),
+    0 0 0 2px var(--line);
+}
+
+.color-0 {
+  --face: #d2331f;
+  --side: #8e1c0f;
+  --line: #ff9c8c;
+}
+
+.color-1 {
+  --face: #1f5fbf;
+  --side: #123a78;
+  --line: #9cc6ff;
+}
+
+.color-2 {
+  --face: #ffc72c;
+  --side: #a87400;
+  --line: #fff0a8;
+}
+
+.color-3 {
+  --face: #1e7f4f;
+  --side: #0f4d2e;
+  --line: #8be0b0;
+}
+
+.color-2 .push {
+  color: var(--dark);
 }
 
 /* Set apart from the choices, so a tap meant for the last one does not submit. */
@@ -107,8 +212,9 @@ button:disabled {
   padding: 1rem;
 }
 
-.selected {
-  outline: 3px solid var(--cyan);
+.choices .selected {
+  background: var(--side);
+  outline: 4px solid var(--line);
 }
 
 .choices .selected,
@@ -117,37 +223,55 @@ button:disabled {
 }
 
 .choices .correct {
-  background: var(--glow);
-  color: var(--night);
-  font-weight: 700;
+  color: var(--dark);
+  background: var(--yellow);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 .current {
-  font-weight: bold;
-  color: #fffaa2;
+  color: var(--yellow);
 }
 
 .danger {
   margin-top: 2rem;
-  border-color: #ff8a80;
+  border-color: #ff8a93;
+  outline: none;
   background: transparent;
-  color: #ff8a80;
+  color: #ff8a93;
 }
 
-/* Front screen: large type for a projector, over the camp's starry sky. */
+/* Front screen: fills a projector of any resolution without scrolling, so every size follows the viewport. */
 .screen {
+  --side-width: min(20vh, 13vw);
   max-width: none;
-  font-size: 2rem;
-  background:
-    linear-gradient(rgb(3 17 52 / 0.5), rgb(3 17 52 / 0.5)),
-    url("/sky.jpg") center / cover fixed,
-    var(--night);
+  height: 100vh;
+  padding: 2vh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--side-width);
+  gap: 2vh;
+  font-size: min(3.6vh, 2.05vw);
+}
+
+.screen .marquee {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 65%;
+  margin: 0;
+  font-size: 1.6em;
+}
+
+.screen .crt {
+  display: flex;
+  flex-direction: column;
+  padding: 0.7em 1.2em 1em;
+  border: 0.5em solid var(--bezel);
+  outline: 4px solid var(--cyan);
+  border-radius: 1.3em;
 }
 
 .screen header {
@@ -156,124 +280,181 @@ button:disabled {
   align-items: center;
 }
 
+.screen .countdown {
+  height: 2.5em;
+}
+
+/* Keeps its place, so the header stays put when a question closes. */
+.screen .countdown:empty {
+  display: block;
+  visibility: hidden;
+  width: 3.5em;
+}
+
+.screen main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen h1 {
+  margin: 0.2em 0 0.4em;
+  font-size: 1.7em;
+}
+
 .screen .lobby {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 2rem;
+  gap: 2em;
 }
 
-.screen .logo {
-  width: 100%;
+.screen .lobby h1 {
+  margin: 0 0 0.3em;
 }
 
 .screen .url {
-  font-size: 1.5rem;
+  margin: 0.3em 0 0;
+  max-width: 45vh;
+  font-size: 0.8em;
   word-break: break-all;
 }
 
-.screen li {
+.screen .question-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  justify-content: space-between;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.06);
+  gap: 1.2em;
 }
 
-.screen .question-body {
+.screen .choices {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-content: safe center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+  font-size: 1.3em;
+}
+
+.screen .question-body img {
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.screen .question-body > img {
+  flex: 0 0 45%;
+}
+
+/* Beside the question's image there is room for one column. */
+.screen .question-body > img:not([hidden]) + .choices {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35em;
+  font-size: 0.9em;
+}
+
+.screen .question-body > img:not([hidden]) + .choices > li {
+  padding-block: 0.1em;
+}
+
+.screen .caption {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 2rem;
-}
-
-.screen .question-body .choices {
-  flex: 1;
-  margin: 0;
-}
-
-/* Fixed heights, so nothing moves when an image finishes loading. */
-.screen .question-body img {
-  height: 45vh;
-  max-width: 45%;
-  object-fit: contain;
+  gap: 0.6em;
 }
 
 /* Image choices stand side by side, under the question's own image if it has one. */
 .screen .image-choices {
   flex-direction: column;
-  align-items: stretch;
 }
 
 .screen .image-choices > img {
-  height: 20vh;
-  max-width: 100%;
+  flex: 1 1 0;
 }
 
-.screen .image-choices .choices {
+.screen .image-choices > .choices,
+.screen .image-choices > img:not([hidden]) + .choices {
+  flex: 2 1 0;
+  align-content: stretch;
+  grid-template: minmax(0, 1fr) / none;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  font-size: 1em;
 }
 
-.screen .image-choices li {
+.screen .image-choices > .choices > li {
   flex-direction: column;
+  align-items: stretch;
+  gap: 0.3em;
+  padding: 0.4em;
 }
 
 .screen .image-choices li img {
-  height: 30vh;
-  max-width: 100%;
+  flex: 1 1 0;
 }
 
-/* Leave room for the question's own image above. */
-.screen .image-choices > img:not([hidden]) + .choices li img {
-  height: 20vh;
-}
-
-.screen .image-choices .bar {
-  width: 100%;
+.screen .image-choices .caption {
+  flex: none;
 }
 
 .screen .bar {
-  width: 40%;
+  width: 3.5em;
+  padding-right: 0.3em;
   text-align: right;
-  background: linear-gradient(to left, rgb(199 155 63 / 0.8) calc(var(--ratio) * 100%), transparent 0);
+  background: linear-gradient(to left, rgb(255 79 163 / 0.75) calc(var(--ratio) * 100%), transparent 0);
 }
 
 .screen table {
   width: 100%;
+  margin-top: 0.3em;
   border-collapse: collapse;
+  line-height: 1.3;
 }
 
 .screen th {
-  color: var(--gold);
+  color: var(--cyan);
 }
 
 .screen td,
 .screen th {
-  padding: 0.25rem 1rem;
-  border-bottom: 1px solid var(--line);
+  padding: 0.12em 1em;
+  text-align: left;
+  border-bottom: 1px solid rgb(255 255 255 / 0.25);
+}
+
+.screen .qr {
+  line-height: 0;
 }
 
 .screen .qr svg {
-  width: min(50vh, 40vw);
+  width: 45vh;
   height: auto;
 }
 
-.screen {
-  --corner-qr-size: min(20vh, 20vw);
+.screen .side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
-.screen .qr.corner {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+.screen .mascots {
+  display: grid;
+  gap: 1.2em;
+  justify-items: center;
+  padding: 1.2em 0;
+  background: var(--dark);
+  border: 4px solid var(--pink);
+  border-radius: 0.8em;
+}
+
+.screen .mascots img {
+  width: 65%;
 }
 
 .screen .qr.corner svg {
-  width: var(--corner-qr-size);
-}
-
-/* Keep content clear of the corner QR code, however tall it grows: it stays left of the code. */
-.screen:has(.qr.corner:not([hidden])) main {
-  margin-right: calc(var(--corner-qr-size) + 1rem);
+  width: var(--side-width);
 }

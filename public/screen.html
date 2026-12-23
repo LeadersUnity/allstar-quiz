@@ -2,42 +2,51 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <title>クイズ スクリーン</title>
+    <title>モールスター感謝祭 スクリーン</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Shippori+Mincho:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@700;800&display=swap" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body class="screen">
-    <header>
-      <span id="progress-label"></span>
-      <span id="counts"></span>
-      <span id="countdown" class="countdown"></span>
-    </header>
-    <main>
-      <section id="lobby" class="lobby" hidden>
-        <img class="logo" src="/logo.svg" alt="Xmas Camp 2026" />
-        <div>
-          <h1>参加はこちら</h1>
-          <div id="join-qr" class="qr"></div>
-          <p id="join-url" class="url"></p>
+    <p class="marquee">モールスター感謝祭</p>
+    <div class="crt">
+      <header>
+        <span id="progress-label"></span>
+        <span id="counts"></span>
+        <span id="countdown" class="countdown"></span>
+      </header>
+      <main id="main">
+        <section id="lobby" class="lobby" hidden>
+          <img class="logo" src="/logo.svg" alt="Xmas Camp 2026" />
+          <div>
+            <h1>参加はこちら</h1>
+            <div id="join-qr" class="qr"></div>
+            <p id="join-url" class="url"></p>
+          </div>
+        </section>
+        <h1 id="question"></h1>
+        <div id="question-body" class="question-body">
+          <img id="question-image" alt="" hidden />
+          <ol id="choices" class="choices"></ol>
         </div>
-      </section>
-      <h1 id="question"></h1>
-      <div id="question-body" class="question-body">
-        <img id="question-image" alt="" hidden />
-        <ol id="choices" class="choices"></ol>
+        <table id="ranking" hidden>
+          <thead>
+            <tr><th>順位</th><th>名前</th><th>得点</th><th>正解の合計時間</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </main>
+    </div>
+    <aside class="side">
+      <div class="mascots">
+        <img src="/reindeer.svg" alt="" />
+        <img src="/tree.svg" alt="" />
       </div>
-      <table id="ranking" hidden>
-        <thead>
-          <tr><th>順位</th><th>名前</th><th>得点</th><th>正解の合計時間</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </main>
-    <div id="corner-qr" class="qr corner" hidden></div>
+      <div id="corner-qr" class="qr corner" hidden></div>
+    </aside>
     <script type="module">
-      import { $, choiceLabel, connect, h, localDeadline, seconds, startCountdown } from "/common.js";
+      import { $, choiceColor, choiceParts, connect, h, localDeadline, seconds, startCountdown } from "/common.js";
       import qrcode from "/vendor/qrcode.mjs";
 
       let state = null;
@@ -75,6 +84,7 @@
 
         const showsQuestion = ["open", "closed", "revealed"].includes(state.phase) && !rankingShown;
         const q = showsQuestion ? state.question : null;
+        $("question").hidden = $("question-body").hidden = !q;
         $("question").textContent = q?.text ?? "";
         $("question-image").hidden = !q?.image;
         if (q?.image) $("question-image").src = q.image;
@@ -86,15 +96,19 @@
         $("choices").replaceChildren(
           ...(order ?? [...choices.keys()]).map((i, place) => {
             const count = state.tally?.[i];
-            const text = choiceLabel(choices[i], i);
             return h(
               "li",
-              { className: order || i === state.answer ? "correct" : "" },
+              { className: `${choiceColor(i)} ${order || i === state.answer ? "correct" : ""}` },
               choices[i].image ? h("img", { src: choices[i].image, alt: "" }) : null,
-              h("span", { textContent: order ? `${place + 1}番目: ${text}` : text }),
-              count === undefined
-                ? null
-                : h("span", { className: "bar", style: `--ratio: ${count / max}`, textContent: `${count}人` }),
+              h(
+                "div",
+                { className: "caption" },
+                order ? h("span", { textContent: `${place + 1}番目` }) : null,
+                ...choiceParts(choices[i], i),
+                count === undefined
+                  ? null
+                  : h("span", { className: "bar", style: `--ratio: ${count / max}`, textContent: `${count}人` }),
+              ),
             );
           }),
         );
@@ -114,10 +128,23 @@
         );
       }
 
+      // Shrinks the type until a long question fits: the front screen has nobody to scroll it.
+      function fit() {
+        const main = $("main");
+        let size = 1;
+        do {
+          main.style.fontSize = `${size}em`;
+          size -= 0.05;
+        } while (main.scrollHeight > main.clientHeight && size > 0.4);
+      }
+      window.onresize = fit;
+      document.fonts.onloadingdone = fit;
+
       connect("/api/events", {
         state: (s) => {
           state = s;
           render();
+          fit();
         },
         progress: (p) => state && renderCounts(p.players, p.answered),
       });
